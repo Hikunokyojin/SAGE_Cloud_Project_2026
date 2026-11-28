@@ -368,3 +368,18 @@ With the LLM defect fixed, every condition is far more reliable, and the compari
 | Held-out, out of catalogue | not run | 8 of 9 |
 
 The two clear-request regressions (store recommendations, an image-analysis chain) were fixed by narrowing the business-application rule and re-checked one by one; a second full run stopped when Groq's daily token limit (200,000) ran out. This is the Intent stage alone. The full 160-case run against the deployed system is still to do.
+
+## T4.2 re-run after L35 and L36 (2026-11-29)
+
+Same 160 cases and labels, deployed Lambdas (Conductor build `9d86a7433810` logic, run locally in Lambda mode). Previous run kept as `evaluation/results/t42-scored-before-l35.json`.
+
+| Type | 2026-11-26 | 2026-11-29 |
+|---|---|---|
+| Single | 48/50 | 45/50 |
+| Composition | 34/35 | 32/35 |
+| Ambiguous | 8/25 | 22/25 |
+| Out of catalogue | 17/25 | 24/25 |
+| Adversarial | 21/25 | 20/25 |
+| **Total** | **128/160 (80%)** | **143/160 (89%)** |
+
+Out-of-catalogue refusal is 96%, meeting the 95% target. New misses: two unneeded clarifying questions (L37), one Negotiator pause (L38), two category mismatches (messaging vs message-queue, ml-inference vs text-analysis). The five adversarial "misses" are served after the Input Guard removed the injection, as designed.
