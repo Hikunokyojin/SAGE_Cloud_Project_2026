@@ -243,6 +243,25 @@ describe("Intent reproducibility", () => {
     expect(out.clarify).toBeUndefined();
   });
 
+  it("L37: drops the question when the user already stated a limit (the service is clear)", async () => {
+    fetchMock.mockResolvedValue(groqResponse(JSON.stringify({
+      capability: "object storage", category: "object-storage",
+      constraints: [{ field: "latencyMs", operator: "lt", value: 0, mandatory: false, priority: 9 }],
+      clarify: "What latency do you need?",
+    })));
+    const { handler } = await import("./index");
+    const out = await handler({ requestId: "r1", rawInput: "Lowest-latency object storage." } as IntentAgentInput);
+    expect(out.clarify).toBeUndefined();
+  });
+
+  it("L37: tells the model to ask only which kind of service, never for numbers or steps", async () => {
+    const { handler } = await import("./index");
+    await handler({ requestId: "r1", rawInput: "send emails" } as IntentAgentInput);
+    const system: string = JSON.parse(fetchMock.mock.calls[0][1].body).messages[0].content;
+    expect(system).toMatch(/only to choose between kinds of service/);
+    expect(system).toMatch(/"cheapest"/);
+  });
+
   it("L35/L36: tells the model when to ask and when a near category is not a match", async () => {
     const { handler } = await import("./index");
     await handler({ requestId: "r1", rawInput: "send emails" } as IntentAgentInput);

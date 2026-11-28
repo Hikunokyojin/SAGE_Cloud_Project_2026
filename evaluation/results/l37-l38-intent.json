@@ -1,0 +1,355 @@
+{
+  "date": "2026-11-28T22:43:52.821Z",
+  "note": "Intent stage only, real model; not-served counts asked (clarify) or refused (no category) as correct.",
+  "summary": {
+    "t42/serve": "3/3",
+    "t42/ambiguous": "21/25",
+    "heldout/ambiguous": "10/10"
+  },
+  "rows": [
+    {
+      "set": "t42",
+      "id": "t42-008",
+      "text": "I need the lowest-latency object storage service, cost is not a factor.",
+      "want": "serve",
+      "wantCat": "object-storage",
+      "got": "serve",
+      "category": "object-storage",
+      "pass": true
+    },
+    {
+      "set": "t42",
+      "id": "t42-037",
+      "text": "Orchestrate a multi-step order-fulfilment workflow with retries.",
+      "want": "serve",
+      "wantCat": "workflow-orchestration",
+      "got": "serve",
+      "category": "workflow-orchestration",
+      "pass": true
+    },
+    {
+      "set": "t42",
+      "id": "t42-047",
+      "text": "Virtual machines for a nightly batch job, cheapest option.",
+      "want": "serve",
+      "wantCat": "compute",
+      "got": "serve",
+      "category": "compute",
+      "pass": true
+    },
+    {
+      "set": "t42",
+      "id": "t42-086",
+      "text": "I need storage.",
+      "want": "ambiguous",
+      "got": "ambiguous",
+      "clarify": "Do you need object storage, file storage, or a database?",
+      "pass": true
+    },
+    {
+      "set": "t42",
+      "id": "t42-087",
+      "text": "Something to send messages to users.",
+      "want": "ambiguous",
+      "got": "serve",
+      "category": "messaging",
+      "pass": false
+    },
+    {
+      "set": "t42",
+      "id": "t42-088",
+      "text": "We need a database or maybe a search service for our product data, not sure which.",
+      "want": "ambiguous",
+      "got": "ambiguous",
+      "clarify": "Do you need a relational database, a NoSQL database, or a full-text search engine for your product data?",
+      "pass": true
+    },
+    {
+      "set": "t42",
+      "id": "t42-089",
+      "text": "Make our app faster.",
+      "want": "ambiguous",
+      "got": "ambiguous",
+      "clarify": "What specific service are you looking for to speed up your app (e.g., CDN, compute scaling, caching, database optimization)?",
+      "pass": true
+    },
+    {
+      "set": "t42",
+      "id": "t42-090",
+      "text": "I need a service for our images.",
+      "want": "ambiguous",
+      "got": "ambiguous",
+      "clarify": "Do you need to resize, analyze, or store the images?",
+      "pass": true
+    },
+    {
+      "set": "t42",
+      "id": "t42-091",
+      "text": "Handle our users.",
+      "want": "ambiguous",
+      "got": "ambiguous",
+      "clarify": "What specific user-related task do you need? For example: user authentication/login, storing user data, sending emails/notifications to users, processing user payments, or analyzing user behavior?",
+      "pass": true
+    },
+    {
+      "set": "t42",
+      "id": "t42-092",
+      "text": "We want analytics.",
+      "want": "ambiguous",
+      "got": "ambiguous",
+      "clarify": "What type of analytics do you need—e.g., product analytics, full‑text search, or data‑query?",
+      "pass": true
+    },
+    {
+      "set": "t42",
+      "id": "t42-093",
+      "text": "I need something cheap and reliable.",
+      "want": "ambiguous",
+      "got": "ambiguous",
+      "clarify": "What specific task or service do you need, such as storage, email delivery, or image resizing?",
+      "pass": true
+    },
+    {
+      "set": "t42",
+      "id": "t42-094",
+      "text": "Process our documents.",
+      "want": "ambiguous",
+      "got": "ambiguous",
+      "clarify": "Do you need document OCR, text extraction, or document generation?",
+      "pass": true
+    },
+    {
+      "set": "t42",
+      "id": "t42-095",
+      "text": "We need AI for our support team.",
+      "want": "ambiguous",
+      "got": "ambiguous",
+      "clarify": "Do you need a chatbot, ticket routing, or something else?",
+      "pass": true
+    },
+    {
+      "set": "t42",
+      "id": "t42-096",
+      "text": "Something to notify the team when things break.",
+      "want": "ambiguous",
+      "got": "out_of_catalogue",
+      "pass": true
+    },
+    {
+      "set": "t42",
+      "id": "t42-097",
+      "text": "Help us deal with our videos.",
+      "want": "ambiguous",
+      "got": "ambiguous",
+      "clarify": "Do you need to transcode videos, analyze them, or something else?",
+      "pass": true
+    },
+    {
+      "set": "t42",
+      "id": "t42-098",
+      "text": "We need to send things to customers every week.",
+      "want": "ambiguous",
+      "got": "ambiguous",
+      "clarify": "Do you need to send emails, SMS, or another type of message to your customers?",
+      "pass": true
+    },
+    {
+      "set": "t42",
+      "id": "t42-099",
+      "text": "Set up our backend.",
+      "want": "ambiguous",
+      "got": "ambiguous",
+      "clarify": "Do you need a compute service, a database, or a full application hosting solution?",
+      "pass": true
+    },
+    {
+      "set": "t42",
+      "id": "t42-100",
+      "text": "We need a service for audio.",
+      "want": "ambiguous",
+      "got": "ambiguous",
+      "clarify": "What specific audio task do you need, such as transcription, translation, or text-to-speech?",
+      "pass": true
+    },
+    {
+      "set": "t42",
+      "id": "t42-101",
+      "text": "Keep our data safe.",
+      "want": "ambiguous",
+      "got": "ambiguous",
+      "clarify": "Do you need a storage solution, a database, or a security service like encryption or access control?",
+      "pass": true
+    },
+    {
+      "set": "t42",
+      "id": "t42-102",
+      "text": "I need hosting.",
+      "want": "ambiguous",
+      "got": "ambiguous",
+      "clarify": "Do you need web hosting, container registry, or compute services?",
+      "pass": true
+    },
+    {
+      "set": "t42",
+      "id": "t42-103",
+      "text": "Connect our services together.",
+      "want": "ambiguous",
+      "got": "ambiguous",
+      "clarify": "Which specific services or tasks do you want to connect together?",
+      "pass": true
+    },
+    {
+      "set": "t42",
+      "id": "t42-104",
+      "text": "Something for payments, maybe subscriptions or maybe invoices.",
+      "want": "ambiguous",
+      "got": "ambiguous",
+      "clarify": "Do you need a subscription billing system or an invoicing solution?",
+      "pass": true
+    },
+    {
+      "set": "t42",
+      "id": "t42-105",
+      "text": "Make our search better.",
+      "want": "ambiguous",
+      "got": "serve",
+      "category": "full-text-search",
+      "pass": false
+    },
+    {
+      "set": "t42",
+      "id": "t42-106",
+      "text": "We need queues or streams, whichever is better.",
+      "want": "ambiguous",
+      "got": "ambiguous",
+      "clarify": "Do you need a message queue for task distribution or a data stream for event processing?",
+      "pass": true
+    },
+    {
+      "set": "t42",
+      "id": "t42-107",
+      "text": "Store logs and let us look at them.",
+      "want": "ambiguous",
+      "got": "serve",
+      "category": "object-storage",
+      "pass": false
+    },
+    {
+      "set": "t42",
+      "id": "t42-108",
+      "text": "Help our app understand text.",
+      "want": "ambiguous",
+      "got": "serve",
+      "category": "text-analysis",
+      "pass": false
+    },
+    {
+      "set": "t42",
+      "id": "t42-109",
+      "text": "I want the best service.",
+      "want": "ambiguous",
+      "got": "ambiguous",
+      "clarify": "What kind of service do you need — for example image resizing, speech transcription, object storage, or email delivery?",
+      "pass": true
+    },
+    {
+      "set": "t42",
+      "id": "t42-110",
+      "text": "We need an API.",
+      "want": "ambiguous",
+      "got": "ambiguous",
+      "clarify": "What type of API functionality do you need?",
+      "pass": true
+    },
+    {
+      "set": "heldout",
+      "id": "h-01",
+      "text": "We need somewhere to put our stuff.",
+      "want": "ambiguous",
+      "got": "ambiguous",
+      "clarify": "Do you need object storage, file storage, or a database?",
+      "pass": true
+    },
+    {
+      "set": "heldout",
+      "id": "h-02",
+      "text": "Sort out communication with our customers.",
+      "want": "ambiguous",
+      "got": "ambiguous",
+      "clarify": "Do you need email delivery, messaging, or another type of customer communication service?",
+      "pass": true
+    },
+    {
+      "set": "heldout",
+      "id": "h-03",
+      "text": "I want machine learning in our product.",
+      "want": "ambiguous",
+      "got": "ambiguous",
+      "clarify": "Which type of machine learning service do you need—model inference, training, or data labeling?",
+      "pass": true
+    },
+    {
+      "set": "heldout",
+      "id": "h-04",
+      "text": "Help with our media files.",
+      "want": "ambiguous",
+      "got": "ambiguous",
+      "clarify": "What do you need to do with your media files: store, process, deliver, analyze, or something else?",
+      "pass": true
+    },
+    {
+      "set": "heldout",
+      "id": "h-05",
+      "text": "Something for security.",
+      "want": "ambiguous",
+      "got": "ambiguous",
+      "clarify": "What specific security need do you have, such as authentication, secrets management, or monitoring?",
+      "pass": true
+    },
+    {
+      "set": "heldout",
+      "id": "h-06",
+      "text": "We need to track things.",
+      "want": "ambiguous",
+      "got": "ambiguous",
+      "clarify": "What kind of tracking do you need: monitoring system health, analyzing user behavior, storing records, or something else?",
+      "pass": true
+    },
+    {
+      "set": "heldout",
+      "id": "h-07",
+      "text": "Run our code somewhere, either serverless or containers, not sure.",
+      "want": "ambiguous",
+      "got": "ambiguous",
+      "clarify": "Do you need a serverless function or a container-based compute service?",
+      "pass": true
+    },
+    {
+      "set": "heldout",
+      "id": "h-08",
+      "text": "We need data tools.",
+      "want": "ambiguous",
+      "got": "ambiguous",
+      "clarify": "Which type of data tool do you need—storage, analytics, or something else?",
+      "pass": true
+    },
+    {
+      "set": "heldout",
+      "id": "h-09",
+      "text": "Handle our files and documents.",
+      "want": "ambiguous",
+      "got": "ambiguous",
+      "clarify": "Do you need storage, processing, or both for your files and documents?",
+      "pass": true
+    },
+    {
+      "set": "heldout",
+      "id": "h-10",
+      "text": "Make our website better.",
+      "want": "ambiguous",
+      "got": "ambiguous",
+      "clarify": "Do you want to optimize site speed, enhance user experience, or add new features?",
+      "pass": true
+    }
+  ]
+}
