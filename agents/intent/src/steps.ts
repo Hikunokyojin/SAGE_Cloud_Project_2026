@@ -13,6 +13,12 @@ export function normalizeCategory(raw: unknown): string | undefined {
   return typeof raw === "string" && (SERVICE_CATEGORIES as readonly string[]).includes(raw) ? raw : undefined;
 }
 
+// True when no real value can satisfy the limit: price or latency below zero, uptime above 100%.
+function unmeetable(field: string, op: ConstraintOperator, value: number): boolean {
+  if (field === "uptime") return (op === "gt" && value >= 100) || ((op === "gte" || op === "eq") && value > 100);
+  return (op === "lt" && value <= 0) || ((op === "lte" || op === "eq") && value < 0);
+}
+
 // Strictly-typed Constraint[] from whatever the model produced.
 export function normalizeConstraints(raw: unknown): Constraint[] {
   if (!Array.isArray(raw)) return [];
@@ -23,7 +29,10 @@ export function normalizeConstraints(raw: unknown): Constraint[] {
     if (typeof e.field !== "string" || !VALID_FIELDS.has(e.field)) continue;
     if (typeof e.operator !== "string" || !VALID_OPERATORS.includes(e.operator as ConstraintOperator)) continue;
     if (typeof e.value !== "number" || Number.isNaN(e.value)) continue;
-    const mandatory = e.mandatory === true;
+    // L38: "cheapest" can come back as "price under $0", a limit nothing meets, so every
+    // candidate is rejected. Such a limit means "as low (or high) as possible": a strong preference.
+    const mandatory = e.mandatory === true && !unmeetable(e.field, e.operator as ConstraintOperator, e.value);
+    if (e.mandatory === true && !mandatory) e.priority = 10;
     const constraint: Constraint = { field: e.field, operator: e.operator as ConstraintOperator, value: e.value, mandatory };
     if (!mandatory) constraint.priority = typeof e.priority === "number" && !Number.isNaN(e.priority) ? e.priority : 5;
     if (e.field === "price" && e.per === "unit") constraint.per = "unit";
