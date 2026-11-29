@@ -14,6 +14,8 @@ export interface AgentsConstructProps {
   auditTable: dynamodb.ITable;
   /** Shared Intent parse cache (TTL). */
   intentCacheTable: dynamodb.ITable;
+  /** L31: function-name prefix; production keeps "sage", the load-test copy uses "sage-staging". */
+  namePrefix?: string;
 }
 
 /**
@@ -42,6 +44,7 @@ export class AgentsConstruct extends Construct {
 
   constructor(scope: Construct, id: string, props: AgentsConstructProps) {
     super(scope, id);
+    const prefix = props.namePrefix ?? "sage";
 
     const region = Stack.of(this).region;
     const account = Stack.of(this).account;
@@ -95,7 +98,7 @@ export class AgentsConstruct extends Construct {
     assertFreshBundles(path.join(__dirname, "..", "..", ".."), ["input-guard", "intent", "broker", "negotiator", "reviewer", "explainer"]);
 
     this.inputGuardFn = new lambda.Function(this, "InputGuardFunction", {
-      functionName: "sage-input-guard",
+      functionName: `${prefix}-input-guard`,
       runtime: lambda.Runtime.NODEJS_24_X,
       handler: "index.handler",
       code: lambda.Code.fromAsset(agentDir("input-guard")),
@@ -110,7 +113,7 @@ export class AgentsConstruct extends Construct {
     grantAuditWrite(this.inputGuardFn);
 
     this.intentFn = new lambda.Function(this, "IntentFunction", {
-      functionName: "sage-intent",
+      functionName: `${prefix}-intent`,
       runtime: lambda.Runtime.NODEJS_24_X,
       handler: "index.handler",
       code: lambda.Code.fromAsset(agentDir("intent")),
@@ -130,7 +133,7 @@ export class AgentsConstruct extends Construct {
     grantAuditWrite(this.intentFn);
 
     this.brokerFn = new lambda.Function(this, "BrokerFunction", {
-      functionName: "sage-broker",
+      functionName: `${prefix}-broker`,
       runtime: lambda.Runtime.NODEJS_24_X,
       handler: "index.handler",
       code: lambda.Code.fromAsset(agentDir("broker")),
@@ -163,7 +166,7 @@ export class AgentsConstruct extends Construct {
     grantAuditWrite(this.brokerFn);
 
     this.negotiatorFn = new lambda.Function(this, "NegotiatorFunction", {
-      functionName: "sage-negotiator",
+      functionName: `${prefix}-negotiator`,
       runtime: lambda.Runtime.NODEJS_24_X,
       handler: "index.handler",
       code: lambda.Code.fromAsset(agentDir("negotiator")),
@@ -179,7 +182,7 @@ export class AgentsConstruct extends Construct {
     grantAuditWrite(this.negotiatorFn);
 
     this.reviewerFn = new lambda.Function(this, "ReviewerFunction", {
-      functionName: "sage-reviewer",
+      functionName: `${prefix}-reviewer`,
       runtime: lambda.Runtime.NODEJS_24_X,
       handler: "index.handler",
       code: lambda.Code.fromAsset(agentDir("reviewer")),
@@ -208,7 +211,7 @@ export class AgentsConstruct extends Construct {
     // Reviewer handler and so needs its own route to the same SNS escalation.
     const reviewerAsset = lambda.Code.fromAsset(agentDir("reviewer"));
     this.unsatisfiableEscalationFn = new lambda.Function(this, "UnsatisfiableEscalationFunction", {
-      functionName: "sage-unsatisfiable-escalation",
+      functionName: `${prefix}-unsatisfiable-escalation`,
       runtime: lambda.Runtime.NODEJS_24_X,
       handler: "index.escalateUnsatisfiable",
       code: reviewerAsset,
@@ -225,7 +228,7 @@ export class AgentsConstruct extends Construct {
     const explainerAsset = lambda.Code.fromAsset(agentDir("explainer"));
 
     this.explainerFn = new lambda.Function(this, "ExplainerFunction", {
-      functionName: "sage-explainer",
+      functionName: `${prefix}-explainer`,
       runtime: lambda.Runtime.NODEJS_24_X,
       handler: "index.handler",
       code: explainerAsset,
@@ -240,7 +243,7 @@ export class AgentsConstruct extends Construct {
     grantAuditWrite(this.explainerFn);
 
     this.escalationExplainerFn = new lambda.Function(this, "EscalationExplainerFunction", {
-      functionName: "sage-escalation-explainer",
+      functionName: `${prefix}-escalation-explainer`,
       runtime: lambda.Runtime.NODEJS_24_X,
       handler: "index.explainEscalation",
       code: explainerAsset,
