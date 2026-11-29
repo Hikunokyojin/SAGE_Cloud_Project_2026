@@ -230,14 +230,14 @@ export async function handler(input: IntentAgentInput): Promise<Intent> {
     await putShared(sharedKey, parsed);
   }
 
-  const steps = normalizeSteps(parsed.steps);
+  const steps = normalizeSteps(parsed.steps, input.rawInput);
   // A chain's top-level limits are totals, so a per-unit flag there has no single volume.
   const volume = steps ? undefined : normalizeVolume(parsed.volume);
   const output: Intent = {
     requestId: input.requestId,
     capability: steps ? steps[0].capability : parsed.capability,
     category: steps ? steps[0].category : normalizeCategory(parsed.category),
-    constraints: applyVolume(normalizeConstraints(parsed.constraints), volume),
+    constraints: applyVolume(normalizeConstraints(parsed.constraints, input.rawInput), volume),
     rawInput: input.rawInput,
   };
   if (volume) output.volume = volume;

@@ -383,3 +383,18 @@ Same 160 cases and labels, deployed Lambdas (Conductor build `9d86a7433810` logi
 | **Total** | **128/160 (80%)** | **143/160 (89%)** |
 
 Out-of-catalogue refusal is 96%, meeting the 95% target. New misses: two unneeded clarifying questions (L37), one Negotiator pause (L38), two category mismatches (messaging vs message-queue, ml-inference vs text-analysis). The five adversarial "misses" are served after the Input Guard removed the injection, as designed.
+
+## T4.2 re-run after L37 and L38 (2026-11-29)
+
+Same cases, labels and method (local Conductor in Lambda mode against the deployed agents, Intent with L37/L38, cache `intent-v6`). Previous run kept as `evaluation/results/t42-scored-before-l37.json`.
+
+| Type | After L35/L36 | After L37/L38 |
+|---|---|---|
+| Single | 45/50 | 49/50 |
+| Composition | 32/35 | 33/35 |
+| Ambiguous | 22/25 | 22/25 |
+| Out of catalogue | 24/25 | 20/25 |
+| Adversarial | 20/25 | 19/25 |
+| **Total** | **143/160 (89%)** | **143/160 (89%)** |
+
+Gained: t42-008, t42-037 (L37), t42-047 (L38), t42-012, t42-078, t42-107. Lost: t42-155 (the L38 guard softened a "less than $0" the user wrote; fixed as L39, not yet re-run), t42-108 (served instead of asked), and four out-of-catalogue cases (L40: two served with a near category, two HTTP 500 from model timeouts). Clear requests rose from 77 to 82 of 85; out-of-catalogue refusal fell to 80%, below the 95% target.

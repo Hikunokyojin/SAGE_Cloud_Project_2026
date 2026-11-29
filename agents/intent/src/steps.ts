@@ -19,8 +19,15 @@ function unmeetable(field: string, op: ConstraintOperator, value: number): boole
   return (op === "lt" && value <= 0) || ((op === "lte" || op === "eq") && value < 0);
 }
 
+// L39: the user wrote this number ("less than $0"), so the impossible limit is theirs and
+// must stay hard (the request then goes to review) rather than be softened.
+function states(text: string, value: number): boolean {
+  const n = String(Math.abs(value)).replace(".", "\\.");
+  return new RegExp(`(^|[^\\d.])${n}(?![\\d.])`).test(text);
+}
+
 // Strictly-typed Constraint[] from whatever the model produced.
-export function normalizeConstraints(raw: unknown): Constraint[] {
+export function normalizeConstraints(raw: unknown, rawInput = ""): Constraint[] {
   if (!Array.isArray(raw)) return [];
   const result: Constraint[] = [];
   for (const entry of raw) {
@@ -31,7 +38,7 @@ export function normalizeConstraints(raw: unknown): Constraint[] {
     if (typeof e.value !== "number" || Number.isNaN(e.value)) continue;
     // L38: "cheapest" can come back as "price under $0", a limit nothing meets, so every
     // candidate is rejected. Such a limit means "as low (or high) as possible": a strong preference.
-    const mandatory = e.mandatory === true && !unmeetable(e.field, e.operator as ConstraintOperator, e.value);
+    const mandatory = e.mandatory === true && !(unmeetable(e.field, e.operator as ConstraintOperator, e.value) && !states(rawInput, e.value));
     if (e.mandatory === true && !mandatory) e.priority = 10;
     const constraint: Constraint = { field: e.field, operator: e.operator as ConstraintOperator, value: e.value, mandatory };
     if (!mandatory) constraint.priority = typeof e.priority === "number" && !Number.isNaN(e.priority) ? e.priority : 5;
@@ -61,7 +68,7 @@ export function applyVolume(constraints: Constraint[], volume: UsageVolume | und
 }
 
 // Two to four steps, or undefined so a single-capability request keeps today's shape.
-export function normalizeSteps(raw: unknown): IntentStep[] | undefined {
+export function normalizeSteps(raw: unknown, rawInput = ""): IntentStep[] | undefined {
   if (!Array.isArray(raw)) return undefined;
   const steps: IntentStep[] = [];
   for (const entry of raw.slice(0, MAX_STEPS)) {
@@ -73,7 +80,7 @@ export function normalizeSteps(raw: unknown): IntentStep[] | undefined {
     const step: IntentStep = {
       capability: e.capability,
       category: normalizeCategory(e.category),
-      constraints: applyVolume(normalizeConstraints(e.constraints), volume),
+      constraints: applyVolume(normalizeConstraints(e.constraints, rawInput), volume),
       dependsOn: Array.isArray(e.dependsOn)
         ? [...new Set(e.dependsOn.filter((d): d is number => Number.isInteger(d) && d >= 0 && d < index))]
         : [],

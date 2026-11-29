@@ -89,3 +89,13 @@ describe("normalizeConstraints (L38: limits nothing can meet)", () => {
     expect(normalizeConstraints(real).every((c) => c.mandatory)).toBe(true);
   });
 });
+
+describe("normalizeConstraints (L39: a limit the user wrote stays hard)", () => {
+  const zero = [{ field: "price", operator: "lt", value: 0, mandatory: true }];
+  it("keeps 'less than $0' mandatory when the user wrote that number, so it goes to review", () => {
+    expect(normalizeConstraints(zero, "An email service that costs less than $0 a month.")[0].mandatory).toBe(true);
+  });
+  it("still softens it when no such number was written ('cheapest', '500 cities')", () => {
+    expect(normalizeConstraints(zero, "Cheapest VMs for 500 cities.")[0].mandatory).toBe(false);
+  });
+});
