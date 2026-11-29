@@ -398,3 +398,19 @@ Same cases, labels and method (local Conductor in Lambda mode against the deploy
 | **Total** | **143/160 (89%)** | **143/160 (89%)** |
 
 Gained: t42-008, t42-037 (L37), t42-047 (L38), t42-012, t42-078, t42-107. Lost: t42-155 (the L38 guard softened a "less than $0" the user wrote; fixed as L39, not yet re-run), t42-108 (served instead of asked), and four out-of-catalogue cases (L40: two served with a near category, two HTTP 500 from model timeouts). Clear requests rose from 77 to 82 of 85; out-of-catalogue refusal fell to 80%, below the 95% target.
+
+## Deployed throughput ceiling (L31, 2026-11-30)
+
+Calculated from CloudWatch, not load-tested. Average Lambda duration per agent over the last 3 days (about 1,100 requests each):
+
+| Agent | Avg ms |
+|---|---|
+| Input Guard | 41 |
+| Intent | 512 (includes cache hits) |
+| Broker | 214 |
+| Negotiator | 45 |
+| Reviewer | 62 |
+| Explainer | 195 |
+| **Per request** | **about 1,070** |
+
+The account allows 10 concurrent Lambda executions, so the deployed pipeline can sustain about 10 / 1.07 = 9 requests a second. The API stage throttle of 5 req/s sits below that on purpose. Reaching the 25 to 50 req/s target needs about 27 to 54 concurrent executions; an increase to 1,000 has been requested. No Lambda throttles were recorded in the period.
