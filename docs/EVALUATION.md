@@ -414,3 +414,56 @@ Calculated from CloudWatch, not load-tested. Average Lambda duration per agent o
 | **Per request** | **about 1,070** |
 
 The account allows 10 concurrent Lambda executions, so the deployed pipeline can sustain about 10 / 1.07 = 9 requests a second. The API stage throttle of 5 req/s sits below that on purpose. Reaching the 25 to 50 req/s target needs about 27 to 54 concurrent executions; an increase to 1,000 has been requested. No Lambda throttles were recorded in the period.
+
+## Intervals and significance (T4.3, 2026-11-30)
+
+Computed from the existing single runs with no new model calls (`evaluation/src/stats-report.ts`, results `evaluation/results/t43-stats.json`): Wilson 95% intervals, and exact two-sided McNemar tests on paired per-case results. With one run per condition, the intervals cover the choice of cases, not run-to-run model variation; the 5 runs per condition the plan asks for were not done (over 1,000 pipeline runs, several days of the free model quota).
+
+**27-case conditions (selection accuracy):**
+
+| Condition | Selection accuracy | 95% interval | vs Full SAGE (only Full / only this) | p |
+|---|---|---|---|---|
+| Baseline1-LLMOnly | 27/27 | 87.5% to 100.0% | 0 / 3 | 0.250 |
+| Baseline2-Retrieval+LLM | 21/27 | 59.2% to 89.4% | 5 / 2 | 0.453 |
+| FullSAGE | 24/27 | 71.9% to 96.1% | - | - |
+| WithoutReviewer | 24/27 | 71.9% to 96.1% | 1 / 1 | 1.000 |
+| WithoutRenegotiation | 26/27 | 81.7% to 99.3% | 1 / 3 | 0.625 |
+| LLMBasedNegotiator | 17/27 | 44.2% to 78.5% | 9 / 2 | 0.065 |
+| WithoutScopedPayloads | 25/27 | 76.6% to 97.9% | 2 / 3 | 1.000 |
+| WithoutProvenance | 24/27 | 71.9% to 96.1% | 3 / 3 | 1.000 |
+
+| 160-case run | Passed | 95% interval |
+|---|---|---|
+| before L35/L36 | 128/160 | 73.1% to 85.5% |
+| after L35/L36 | 143/160 | 83.6% to 93.3% |
+| after L37/L38 | 143/160 | 83.6% to 93.3% |
+
+| Type (latest run) | Passed | 95% interval |
+|---|---|---|
+| single | 49/50 | 89.5% to 99.6% |
+| composition | 33/35 | 81.4% to 98.4% |
+| ambiguous | 22/25 | 70.0% to 95.8% |
+| out_of_catalogue | 20/25 | 60.9% to 91.1% |
+| adversarial | 19/25 | 56.6% to 88.5% |
+
+| Comparison | Lost | Gained | McNemar p |
+|---|---|---|---|
+| before L35/L36 -> after L35/L36 | 9 | 24 | 0.014 |
+| after L35/L36 -> after L37/L38 | 6 | 6 | 1.000 |
+| before L35/L36 -> after L37/L38 | 6 | 21 | 0.006 |
+
+- The L35/L36 improvement on the 160 cases is significant (p = 0.014; p = 0.006 against the first run). The L37/L38 run gained and lost 6 cases each: no measurable change overall.
+- On 27 cases no condition differs significantly from Full SAGE. The LLM-based Negotiator is closest (worse on 9 cases, better on 2, p = 0.065). The earlier tables' one-case differences between ablations are within noise.
+- Ablations B to F were not re-run with the capability check (that also needs several hundred model calls); the comparison with A remains as described under "Ablation study".
+
+## Live explanations at volume (RT14, 2026-11-30)
+
+The faithfulness check (T4.6) re-run on every live Explainer audit record written by the real model since the 2026-11-13 fix: 411 records (2026-11-14 to 2026-11-29, mostly from the live 160-case runs). Records with zero model tokens (stub-model load tests RT2/RT3, 7,056 of them) are excluded, since they would pass trivially. Result (`evaluation/results/rt14-faithfulness.json`):
+
+| Explanations | Faithful | Ranking score shown |
+|---|---|---|
+| Model wording | 360 / 360 | 0 |
+| Plain fact sheet (model wording failed the claim check) | 51 / 51 | 0 |
+| **Total** | **411 / 411** | **0** |
+
+RT14's 200 live requests are met. In 51 cases (12%) the model's own wording failed the claim check and the plain fact sheet was sent instead, which is the designed fallback.
