@@ -272,6 +272,19 @@ describe("Intent reproducibility", () => {
     expect(body.response_format.json_schema.schema.properties.clarify.type).toBe("string");
   });
 
+  it("L40: never caches a parse from the fallback model, so the next request asks the primary again", async () => {
+    const failed = { ok: false, status: 500, text: async () => "upstream error", json: async () => ({}) };
+    const fallback = groqResponse(JSON.stringify({ capability: "kubernetes", category: "compute", constraints: [] }));
+    fetchMock
+      .mockResolvedValueOnce(failed).mockResolvedValueOnce(fallback)
+      .mockResolvedValueOnce(failed).mockResolvedValueOnce(fallback);
+    const { handler } = await import("./index");
+    await handler({ requestId: "r1", rawInput: "I need a managed Kubernetes cluster." } as IntentAgentInput);
+    await handler({ requestId: "r2", rawInput: "I need a managed Kubernetes cluster." } as IntentAgentInput);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(sharedStore.size).toBe(0);
+  });
+
   it("reuses the parse for the same request, ignoring case and spacing", async () => {
     const { handler } = await import("./index");
     const a = await handler({ requestId: "r1", rawInput: "Send  emails" } as IntentAgentInput);
