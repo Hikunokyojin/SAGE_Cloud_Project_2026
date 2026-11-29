@@ -1,0 +1,18 @@
+{
+  "generatedAt": "2026-11-29T20:33:01.991Z",
+  "records": 411,
+  "groups": {
+    "current (model wording)": {
+      "n": 360,
+      "faithful": 360,
+      "scoreLeaks": 0,
+      "examples": []
+    },
+    "current (plain facts)": {
+      "n": 51,
+      "faithful": 51,
+      "scoreLeaks": 0,
+      "examples": []
+    }
+  }
+}

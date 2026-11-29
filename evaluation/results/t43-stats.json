@@ -1,0 +1,295 @@
+{
+  "generatedAt": "2026-11-29T20:34:37.615Z",
+  "method": "Wilson 95% intervals; exact two-sided McNemar on paired per-case correctness. Single runs: intervals cover case sampling, not run-to-run model variation.",
+  "conditions": [
+    {
+      "name": "Baseline1-LLMOnly",
+      "correct": 27,
+      "n": 27,
+      "ci": [
+        0.8754409628553641,
+        1
+      ],
+      "vsFullSage": {
+        "onlyFull": 0,
+        "onlyThis": 3,
+        "p": 0.25
+      }
+    },
+    {
+      "name": "Baseline2-Retrieval+LLM",
+      "correct": 21,
+      "n": 27,
+      "ci": [
+        0.5924270453692919,
+        0.8939290451059105
+      ],
+      "vsFullSage": {
+        "onlyFull": 5,
+        "onlyThis": 2,
+        "p": 0.453125
+      }
+    },
+    {
+      "name": "FullSAGE",
+      "correct": 24,
+      "n": 27,
+      "ci": [
+        0.7194181745602705,
+        0.9614803521050127
+      ],
+      "vsFullSage": null
+    },
+    {
+      "name": "WithoutReviewer",
+      "correct": 24,
+      "n": 27,
+      "ci": [
+        0.7194181745602705,
+        0.9614803521050127
+      ],
+      "vsFullSage": {
+        "onlyFull": 1,
+        "onlyThis": 1,
+        "p": 1
+      }
+    },
+    {
+      "name": "WithoutRenegotiation",
+      "correct": 26,
+      "n": 27,
+      "ci": [
+        0.8171614606584348,
+        0.9934320234669025
+      ],
+      "vsFullSage": {
+        "onlyFull": 1,
+        "onlyThis": 3,
+        "p": 0.625
+      }
+    },
+    {
+      "name": "LLMBasedNegotiator",
+      "correct": 17,
+      "n": 27,
+      "ci": [
+        0.442289046234463,
+        0.7846771293206314
+      ],
+      "vsFullSage": {
+        "onlyFull": 9,
+        "onlyThis": 2,
+        "p": 0.0654296875
+      }
+    },
+    {
+      "name": "WithoutScopedPayloads",
+      "correct": 25,
+      "n": 27,
+      "ci": [
+        0.7663002270926937,
+        0.9794457783026165
+      ],
+      "vsFullSage": {
+        "onlyFull": 2,
+        "onlyThis": 3,
+        "p": 1
+      }
+    },
+    {
+      "name": "WithoutProvenance",
+      "correct": 24,
+      "n": 27,
+      "ci": [
+        0.7194181745602705,
+        0.9614803521050127
+      ],
+      "vsFullSage": {
+        "onlyFull": 3,
+        "onlyThis": 3,
+        "p": 1
+      }
+    }
+  ],
+  "t42": [
+    {
+      "label": "before L35/L36",
+      "file": "t42-scored-before-l35.json",
+      "passed": 128,
+      "n": 160,
+      "ci": [
+        0.7313136012818623,
+        0.8546181767281181
+      ],
+      "types": {
+        "single": {
+          "k": 48,
+          "n": 50,
+          "ci": [
+            0.8653966212204534,
+            0.9889613473391734
+          ]
+        },
+        "composition": {
+          "k": 34,
+          "n": 35,
+          "ci": [
+            0.8546659090672868,
+            0.9949386386341466
+          ]
+        },
+        "ambiguous": {
+          "k": 8,
+          "n": 25,
+          "ci": [
+            0.17204987516891143,
+            0.5159008626542329
+          ]
+        },
+        "out_of_catalogue": {
+          "k": 17,
+          "n": 25,
+          "ci": [
+            0.48409913734576715,
+            0.8279501248310887
+          ]
+        },
+        "adversarial": {
+          "k": 21,
+          "n": 25,
+          "ci": [
+            0.6534598601976183,
+            0.9359665239142201
+          ]
+        }
+      }
+    },
+    {
+      "label": "after L35/L36",
+      "file": "t42-scored-before-l37.json",
+      "passed": 143,
+      "n": 160,
+      "ci": [
+        0.8364366789581195,
+        0.9325987796799797
+      ],
+      "types": {
+        "single": {
+          "k": 45,
+          "n": 50,
+          "ci": [
+            0.7863950966521162,
+            0.956524876008429
+          ]
+        },
+        "composition": {
+          "k": 32,
+          "n": 35,
+          "ci": [
+            0.7762040092883747,
+            0.970418168994703
+          ]
+        },
+        "ambiguous": {
+          "k": 22,
+          "n": 25,
+          "ci": [
+            0.7004380781662651,
+            0.9583325864293191
+          ]
+        },
+        "out_of_catalogue": {
+          "k": 24,
+          "n": 25,
+          "ci": [
+            0.8045552759497747,
+            0.9929039496133008
+          ]
+        },
+        "adversarial": {
+          "k": 20,
+          "n": 25,
+          "ci": [
+            0.6086866446346177,
+            0.9113954589934752
+          ]
+        }
+      }
+    },
+    {
+      "label": "after L37/L38",
+      "file": "t42-scored.json",
+      "passed": 143,
+      "n": 160,
+      "ci": [
+        0.8364366789581195,
+        0.9325987796799797
+      ],
+      "types": {
+        "single": {
+          "k": 49,
+          "n": 50,
+          "ci": [
+            0.8950431352816304,
+            0.9964608319110235
+          ]
+        },
+        "composition": {
+          "k": 33,
+          "n": 35,
+          "ci": [
+            0.8139261926062996,
+            0.984187170385956
+          ]
+        },
+        "ambiguous": {
+          "k": 22,
+          "n": 25,
+          "ci": [
+            0.7004380781662651,
+            0.9583325864293191
+          ]
+        },
+        "out_of_catalogue": {
+          "k": 20,
+          "n": 25,
+          "ci": [
+            0.6086866446346177,
+            0.9113954589934752
+          ]
+        },
+        "adversarial": {
+          "k": 19,
+          "n": 25,
+          "ci": [
+            0.5656994004476144,
+            0.8850384226967327
+          ]
+        }
+      }
+    }
+  ],
+  "comparisons": [
+    {
+      "from": "before L35/L36",
+      "to": "after L35/L36",
+      "lost": 9,
+      "gained": 24,
+      "p": 0.013530986849218607
+    },
+    {
+      "from": "after L35/L36",
+      "to": "after L37/L38",
+      "lost": 6,
+      "gained": 6,
+      "p": 1
+    },
+    {
+      "from": "before L35/L36",
+      "to": "after L37/L38",
+      "lost": 6,
+      "gained": 21,
+      "p": 0.005924612283706665
+    }
+  ]
+}
