@@ -100,7 +100,7 @@ export function extractPreferences(text: string): NonNullable<Intent["preference
 
 const GROQ_SEED = 42;
 // Bump when the prompt or schema changes so the shared cache stops serving old parses.
-const CACHE_VERSION = `${GROQ_MODEL}|intent-v6`;
+const CACHE_VERSION = `${GROQ_MODEL}|intent-v7`;
 
 const CONSTRAINTS_SCHEMA = {
   type: "array",
@@ -176,7 +176,7 @@ function remember(key: string, parsed: ModelParse): void {
   PARSE_CACHE.set(key, parsed);
 }
 
-async function parseWithModel(rawInput: string): Promise<{ parsed: ModelParse; usage: LlmUsage | undefined }> {
+async function parseWithModel(rawInput: string): Promise<{ parsed: ModelParse; usage: LlmUsage | undefined; fallback: boolean }> {
   // Through @sage/llm (T2.7): Groq first, OpenRouter if Groq fails or is rate-limited.
   // Reproducibility (T1.6): no sampling randomness, a fixed seed, JSON forced to the Intent
   // schema where the provider supports it (the prompt describes the same shape).
@@ -197,7 +197,7 @@ async function parseWithModel(rawInput: string): Promise<{ parsed: ModelParse; u
   } catch {
     throw new Error(`Intent Agent: model (${reply.provider}) returned non-JSON output: ${reply.text}`);
   }
-  return { parsed, usage: reply.usage };
+  return { parsed, usage: reply.usage, fallback: Boolean(reply.fallbackFrom?.length) };
 }
 
 export async function handler(input: IntentAgentInput): Promise<Intent> {
@@ -222,10 +222,12 @@ export async function handler(input: IntentAgentInput): Promise<Intent> {
       remember(key, cachedParse);
     }
   }
-  const { parsed, usage } = cachedParse
-    ? { parsed: cachedParse, usage: undefined }
+  const { parsed, usage, fallback } = cachedParse
+    ? { parsed: cachedParse, usage: undefined, fallback: false }
     : await parseWithModel(input.rawInput);
-  if (!cachedParse && !stub) {
+  // L40: a fallback model's parse is not kept: it can ignore the category rules, and a cached
+  // copy would be reused for that request from then on. The next request asks the primary again.
+  if (!cachedParse && !stub && !fallback) {
     remember(key, parsed);
     await putShared(sharedKey, parsed);
   }
