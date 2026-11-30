@@ -471,3 +471,15 @@ RT14's 200 live requests are met. In 51 cases (12%) the model's own wording fail
 ## Five repeated runs of the 160 cases (T4.3, in progress)
 
 `evaluation/src/repeat-160.ts` runs the full pipeline in-process five times over the 160 cases. Each run is independent: no shared Intent cache, a fresh process per run (empty in-memory cache) and Groq only, with no fallback model (L40). The free model allows about 200,000 tokens a day, so it runs in daily chunks (`evaluation/t43-daily.cmd`, Windows scheduled task "SAGE T4.3 repeat runs", 09:00), stops when the day's quota is used up and resumes from `results/t43-repeat-progress.json` the next day. `results/t43-repeat.json` holds each run's accuracy and 95% interval, the mean, spread and range across runs, and the cases that pass in some runs but not others.
+
+## Deployed load test at 10, 25 and 50 req/s (L31 closed)
+
+After the Lambda concurrency limit was raised to 400, the staging copy of the agents (stub models, `docs/STAGING.md`) was driven by a local Conductor in Lambda mode, then destroyed.
+
+| Target | Achieved | p50 | p95 | Errors |
+|---|---|---|---|---|
+| 10 req/s | 9.9 req/s | 602 ms | 850 ms | 0 |
+| 25 req/s | 24.4 req/s | 879 ms | 1,338 ms | 0 |
+| 50 req/s | 24.4 req/s (queued) | 18.4 s | 31.2 s | 0 |
+
+Lambda: 0 throttles, peak 42 concurrent executions of 400. The 25 req/s target is met; the plateau at about 24 req/s is the single Conductor process that sent the load, so more than one Conductor instance is needed beyond that.
