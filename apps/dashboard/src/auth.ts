@@ -60,6 +60,11 @@ export function requestUrl(apiBase: string, session: Session | null, now = Date.
   return isValid(session, now) ? `${base}/pilot/request` : `${base}/request`;
 }
 
+// RT1: a signed-in participant's judgement of an answer goes to the pilot route only.
+export function feedbackUrl(apiBase: string, requestId: string): string {
+  return `${apiBase.replace(/\/$/, "")}/pilot/requests/${encodeURIComponent(requestId)}/feedback`;
+}
+
 export function requestHeaders(session: Session | null, now = Date.now()): Record<string, string> {
   const h: Record<string, string> = { "Content-Type": "application/json" };
   if (isValid(session, now)) h.Authorization = session.idToken;

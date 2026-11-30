@@ -35,3 +35,10 @@ describe("pilot sign-in", () => {
     expect(requestHeaders(null, 0).Authorization).toBeUndefined();
   });
 });
+
+describe("feedbackUrl (RT1)", () => {
+  it("posts a participant's judgement to the authenticated pilot route", async () => {
+    const { feedbackUrl } = await import("./auth");
+    expect(feedbackUrl("https://x/prod/", "req 1")).toBe("https://x/prod/pilot/requests/req%201/feedback");
+  });
+});
