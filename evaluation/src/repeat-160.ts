@@ -109,6 +109,12 @@ async function send(run: any, text: string): Promise<{ http: number; body: any }
       return { http: result.status === "completed" ? 200 : result.status === "paused_for_review" ? 202 : 422, body: result };
     } catch (err) {
       const busy = modelBusy(err);
+      // A dropped connection (Groq, Qdrant or MongoDB) is retried, not a reason to stop the day.
+      const message = err instanceof Error ? err.message : String(err);
+      if (!busy && /fetch failed|ECONNRESET|ETIMEDOUT|socket hang up/i.test(message)) {
+        await sleep(30_000);
+        continue;
+      }
       if (!busy) return { http: 500, body: { status: "failed", error: err instanceof Error ? err.message : String(err) } };
       const body = { status: "busy", retryAfterSec: busy.retryAfterSec };
       if (stopReason(503, body)) return { http: 503, body };
