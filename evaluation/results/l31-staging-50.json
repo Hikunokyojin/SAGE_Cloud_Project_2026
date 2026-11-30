@@ -1,0 +1,18 @@
+{
+  "date": "2026-11-30T09:01:11.248Z",
+  "url": "http://localhost:3004",
+  "rps": 50,
+  "seconds": 30,
+  "requests": 1501,
+  "elapsedSec": 61.5,
+  "completedRps": 24.4,
+  "p50": 18378,
+  "p95": 31223,
+  "p99": 32575,
+  "max": 34818,
+  "errorRate": 0,
+  "outcomes": {
+    "completed": 1501
+  },
+  "pass": true
+}
