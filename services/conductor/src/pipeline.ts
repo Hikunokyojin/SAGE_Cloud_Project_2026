@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { contradiction } from "./contradiction";
 import type {
   Intent,
   Constraint,
@@ -93,6 +94,8 @@ export type PipelineResult = (
   | { status: "completed"; requestId: string; result: ExplainedBlueprint }
   | { status: "paused_for_review"; requestId: string; escalation: EscalationExplanation; review?: ReviewContext }
   | { status: "failed"; requestId: string; error: string }
+  // L29: the Input Guard found a request for misuse; nothing after it runs.
+  | { status: "refused"; requestId: string; category: string; reason: string }
 ) & {
   // Wall-clock time of each agent call, in call order (retries appear once per attempt).
   timings?: StageTiming[];
@@ -170,7 +173,9 @@ export async function resumePipeline(
   options: PipelineOptions = {}
 ): Promise<PipelineResult> {
   const timings: StageTiming[] = [];
-  const result = await fromIntent(requestId, intent, withTimings(invoker, timings), parentDecisionId, options);
+  // L35: the person has answered the clarifying question, so it is not asked again.
+  const { clarify: _answered, ...answered } = intent;
+  const result = await fromIntent(requestId, answered, withTimings(invoker, timings), parentDecisionId, options);
   return { ...result, timings };
 }
 
@@ -185,6 +190,9 @@ async function runStages(
   // system that needs to know the pipeline's actual call order.
   const inputGuardDecisionId = randomUUID();
   const guardResult = await invoker.inputGuard({ requestId, rawInput, decisionId: inputGuardDecisionId });
+  if (guardResult.refused) {
+    return { status: "refused", requestId, category: guardResult.refused.category, reason: guardResult.refused.reason };
+  }
 
   const intentDecisionId = randomUUID();
   const intent = await invoker.intent({
@@ -226,6 +234,24 @@ async function fromIntent(
   // (found live: a request for a database service was answered with a message queue), so
   // it goes straight to a human instead, before any search.
   const chainSteps = intent.steps && intent.steps.length >= 2 ? intent.steps : undefined;
+
+  // L35: a request too vague to choose a kind of service is asked about, not guessed.
+  if (!chainSteps && intent.clarify) {
+    const question = intent.clarify;
+    const reason = `needs_clarification: ${question}`;
+    return paused(reason, [], (decisionId) =>
+      invoker.escalateUnsatisfiable({
+        requestId,
+        constraints: intent.constraints,
+        kind: "needs_clarification",
+        question,
+        reason,
+        reviewUrl,
+        decisionId,
+        parentDecisionId: intentDecisionId,
+      })
+    );
+  }
   const missing = chainSteps?.findIndex((s) => !s.category) ?? -1;
   if (chainSteps && missing >= 0) {
     const reason = `capability_not_in_catalogue: step ${missing + 1} "${chainSteps[missing].capability}" does not match any service category in the catalogue`;
@@ -249,6 +275,23 @@ async function fromIntent(
         requestId,
         constraints: intent.constraints,
         kind: "capability_not_in_catalogue",
+        reason,
+        reviewUrl,
+        decisionId,
+        parentDecisionId: intentDecisionId,
+      })
+    );
+  }
+
+  // L30: a self-contradictory request goes to a human before any search.
+  const conflict = contradiction(intent);
+  if (conflict) {
+    const reason = `contradictory_request: ${conflict}`;
+    return paused(reason, [], (decisionId) =>
+      invoker.escalateUnsatisfiable({
+        requestId,
+        constraints: intent.constraints,
+        kind: "contradictory_request",
         reason,
         reviewUrl,
         decisionId,

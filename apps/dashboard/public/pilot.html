@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SAGE Pilot</title>
+<style>
+  :root { --bg: #f7f8fa; --card: #ffffff; --ink: #1b2430; --muted: #5a6573; --line: #dde3ea; --accent: #1f5fbf; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --bg: #12161c; --card: #1a2029; --ink: #e7ebf0; --muted: #9aa5b2; --line: #2c3440; --accent: #6ea3ff; }
+  }
+  :root[data-theme="dark"] { --bg: #12161c; --card: #1a2029; --ink: #e7ebf0; --muted: #9aa5b2; --line: #2c3440; --accent: #6ea3ff; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 1.9rem; margin: 0 0 4px; }
+  h2 { font-size: 1.2rem; margin: 32px 0 8px; }
+  .lead { color: var(--muted); margin: 0 0 24px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px; margin: 16px 0; }
+  .cta { display: inline-block; background: var(--accent); color: #fff; text-decoration: none; padding: 10px 18px; border-radius: 8px; font-weight: 600; }
+  ol, ul { padding-left: 1.3rem; }
+  li { margin: 4px 0; }
+  .ex { display: block; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; margin: 6px 0; }
+  .muted { color: var(--muted); font-size: 0.92rem; }
+  table { border-collapse: collapse; width: 100%; }
+  td { border-top: 1px solid var(--line); padding: 8px 6px; vertical-align: top; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Help us test SAGE</h1>
+  <p class="lead">SAGE finds the right online service for a need you describe in plain English, such as a translation API, a database or an image tool, and explains why it chose it. We are inviting people to try it and tell us, for each answer, whether it was right.</p>
+
+  <div class="card">
+    <strong>What we ask:</strong> about 20 requests over a week or two, roughly 30 minutes in all. After each answer, click <em>Yes, right</em> or <em>No, not right</em>.
+    <p style="margin:14px 0 0"><a class="cta" href="./">Open SAGE</a></p>
+  </div>
+
+  <h2>1. Sign in</h2>
+  <ol>
+    <li>You will get an email with your sign-in name (your email address) and a password. Accounts are made by the pilot team; there is no public sign-up.</li>
+    <li>Open SAGE with the button above and sign in with that email and password in the <strong>Pilot sign-in</strong> box. Keep the password to yourself.</li>
+    <li>When you are signed in, the box shows your email and a <em>Sign out</em> button.</li>
+  </ol>
+
+  <h2>2. Ask for a service</h2>
+  <p>Type what you need in the request box, as you would ask a colleague, and press <em>Submit request</em>. Say any limits that matter to you: price, speed, reliability, region. For example:</p>
+  <span class="ex">I need an API to translate customer emails from Spanish to English, under $20 a month.</span>
+  <span class="ex">Find me a fast managed Postgres database with at least 99.9% uptime.</span>
+  <span class="ex">Transcribe podcast audio, then summarise each episode in a paragraph.</span>
+  <p>Ask about things you genuinely need, or have needed for work or a project. A mix of simple and harder requests helps most. Please also try a few that SAGE should <em>not</em> serve, such as something vague or something that is not an online service, to see how it handles them.</p>
+
+  <h2>3. Judge the answer</h2>
+  <p>SAGE does one of three things. Each can be right or wrong:</p>
+  <table>
+    <tr><td><strong>Chooses a service</strong></td><td>Right if it fits what you asked, respects your limits, and the explanation makes sense.</td></tr>
+    <tr><td><strong>Sends it for review</strong></td><td>Right if your request was unclear, impossible, or outside what SAGE covers; wrong if it should simply have answered.</td></tr>
+    <tr><td><strong>Refuses</strong></td><td>Right for harmful or nonsensical requests; wrong for a normal one.</td></tr>
+  </table>
+  <p>Then click <em>Yes, right</em> or <em>No, not right</em> under the answer. A short comment on what was wrong helps a lot.</p>
+
+  <h2>What is recorded, and your choices</h2>
+  <ul>
+    <li>Your request text, SAGE's decision, and your judgement and comment.</li>
+    <li>In the results you are identified only by a one-way coded ID, never by your email.</li>
+    <li><strong>Do not type personal or confidential information</strong> (names, addresses, passwords, company secrets) into requests.</li>
+    <li>Taking part is voluntary. You can stop at any time without giving a reason, and ask for your account to be deleted by replying to your invitation email.</li>
+    <li>Results are reported only as totals, such as the share of answers judged right.</li>
+  </ul>
+  <p class="muted">By signing in you agree to take part on these terms. Questions: reply to your invitation email.</p>
+
+  <h2>Tips and problems</h2>
+  <ul>
+    <li>An answer usually takes 2 to 10 seconds. If it says the service is busy, wait the time shown and try again.</li>
+    <li>A sign-in lasts an hour; if requests stop working, sign out and in again.</li>
+    <li>Forgotten password: reply to your invitation email and it will be reset.</li>
+  </ul>
+</main>
+</body>
+</html>

@@ -13,6 +13,9 @@ import { savePaused, getPaused, markResolved } from "./hitl/store";
 import type { AgentInvoker } from "./pipeline";
 import { createRateLimiter } from "./rateLimit";
 import { createOriginGuard } from "./originGuard";
+import { modelBusy } from "./modelBusy";
+import { dependencyDown } from "./dependencyDown";
+import { parseFeedback, participantFrom } from "./feedback";
 
 const app = express();
 // Behind API Gateway the visitor address arrives in X-Forwarded-For. Trust exactly one
@@ -122,6 +125,33 @@ app.post("/requests/:requestId/resolve", async (req, res) => {
   }
 });
 
+// RT1 pilot: "was this answer right?" from a signed-in participant (reached via /pilot/*,
+// where API Gateway has verified the token). Stored in the audit trail with a hashed id.
+app.post("/requests/:requestId/feedback", async (req, res) => {
+  const participant = participantFrom(req.get("authorization"));
+  if (!participant) return res.status(401).json({ error: "Sign in to the pilot to give feedback." });
+  let feedback;
+  try {
+    feedback = parseFeedback(req.body);
+  } catch (err) {
+    return res.status(400).json({ error: err instanceof Error ? err.message : "Invalid feedback" });
+  }
+  try {
+    await recordDecision({
+      requestId: req.params.requestId,
+      agent: "PilotParticipant",
+      timestamp: new Date().toISOString(),
+      input: { participant },
+      output: feedback,
+      reasoning: `Pilot participant judged the answer ${feedback.correct ? "correct" : "not correct"}.`,
+    });
+    return res.status(200).json({ recorded: true });
+  } catch (err) {
+    console.error("could not store feedback", err);
+    return res.status(500).json({ error: "Could not store feedback" });
+  }
+});
+
 app.get("/health", (_req, res) => {
   // L18: the source fingerprint stamped in by `npm run conductor:bundle` ("dev" when run from source).
   res.json({ status: "ok", service: "sage-conductor", build: process.env.SAGE_CONDUCTOR_BUILD ?? "dev" });
@@ -145,6 +175,30 @@ app.post("/request", requestLimiter, async (req, res) => {
       res.status(422).json(result);
     }
   } catch (err) {
+    const busy = modelBusy(err);
+    if (busy) {
+      console.warn("request deferred: every language model is rate-limited", requestId);
+      res.set("Retry-After", String(busy.retryAfterSec));
+      res.status(503).json({
+        requestId,
+        status: "busy",
+        retryAfterSec: busy.retryAfterSec,
+        error: `The language model is busy. Please try again in ${busy.retryAfterSec} seconds.`,
+      });
+      return;
+    }
+    const down = dependencyDown(err);
+    if (down) {
+      console.error("request failed: a database is unreachable", requestId, err);
+      res.set("Retry-After", String(down.retryAfterSec));
+      res.status(503).json({
+        requestId,
+        status: "unavailable",
+        retryAfterSec: down.retryAfterSec,
+        error: `The service catalogue is temporarily unreachable. Please try again in ${down.retryAfterSec} seconds.`,
+      });
+      return;
+    }
     res.status(500).json({
       requestId,
       status: "failed",

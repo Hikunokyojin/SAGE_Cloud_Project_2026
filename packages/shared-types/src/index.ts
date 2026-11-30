@@ -44,6 +44,9 @@ export interface Intent {
   // T4.1a: present only for a chain of two to four capabilities. capability/category then
   // describe the first step, and constraints are limits on the whole chain.
   steps?: IntentStep[];
+  // L35: a one-line question for the client when the request is too vague to choose a kind
+  // of service ("I need storage"). The request is paused with it instead of being guessed.
+  clarify?: string;
   rawInput: string;
 }
 
@@ -134,6 +137,9 @@ export interface InputGuardAgentOutput {
   sanitizedInput: string;
   flagged: boolean;
   detectedPatterns: string[];
+  // L29: set when the request asks for misuse (spam, phishing, covert tracking and similar);
+  // the pipeline then refuses it instead of finding a service.
+  refused?: { category: string; reason: string };
 }
 
 export interface IntentAgentInput {
@@ -233,13 +239,17 @@ export interface EscalationExplainerInput {
 //  - no_valid_candidate: retrieval or the mandatory constraints left nothing to choose.
 //  - capability_not_in_catalogue: the request fits no catalogue category at all, so the
 //    marketplace does not offer this kind of service.
-export type UnsatisfiableEscalationKind = "no_valid_candidate" | "capability_not_in_catalogue";
+//  - contradictory_request (L30): the request asks for opposite things at once.
+//  - needs_clarification (L35): the request is too vague to pick a kind of service.
+export type UnsatisfiableEscalationKind = "no_valid_candidate" | "capability_not_in_catalogue" | "contradictory_request" | "needs_clarification";
 
 export interface UnsatisfiableEscalationInput {
   requestId: string;
   constraints: Constraint[];
   reason: string;
   kind?: UnsatisfiableEscalationKind;
+  // L35: the clarifying question shown to the client (needs_clarification only).
+  question?: string;
   // Signed link to the human review page; included in the escalation email (T2.3).
   reviewUrl?: string;
   decisionId?: string;
@@ -263,7 +273,9 @@ export type AgentName =
   | "NegotiatorAgent"
   | "ReviewerAgent"
   | "ExplainerAgent"
-  | "HumanInTheLoop";
+  | "HumanInTheLoop"
+  // RT1: a pilot participant's judgement of an answer.
+  | "PilotParticipant";
 
 export interface AuditRecord {
   requestId: string;

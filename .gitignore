@@ -20,3 +20,7 @@ Thumbs.db
 
 # Local-only documents
 *.pdf
+
+# RT1 pilot: invitations contain passwords; participant lists are personal data
+pilot-invitations*.txt
+participants*.txt

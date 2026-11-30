@@ -1,7 +1,7 @@
 // T4.1a: Intent can describe a chain of capability steps, each with its own usage volume,
 // and per-unit price limits become monthly limits when the volume is known (L2, L3).
 import { describe, it, expect } from "vitest";
-import { normalizeVolume, normalizeSteps, applyVolume } from "./steps";
+import { normalizeVolume, normalizeSteps, applyVolume, normalizeConstraints } from "./steps";
 import type { Constraint } from "@sage/shared-types";
 
 const price = (value: number, per?: "unit"): Constraint => ({ field: "price", operator: "lt", value, mandatory: true, ...(per ? { per } : {}) });
@@ -64,5 +64,38 @@ describe("normalizeSteps", () => {
   it("caps a chain at four steps", () => {
     const many = Array.from({ length: 6 }, (_, i) => ({ capability: `step ${i}`, category: "compute", constraints: [] }));
     expect(normalizeSteps(many)).toHaveLength(4);
+  });
+});
+
+describe("normalizeConstraints (L38: limits nothing can meet)", () => {
+  it("turns 'price under $0' (the model's reading of 'cheapest') into a strong preference", () => {
+    expect(normalizeConstraints([{ field: "price", operator: "lt", value: 0, mandatory: true }])).toEqual([
+      { field: "price", operator: "lt", value: 0, mandatory: false, priority: 10 },
+    ]);
+  });
+  it("does the same for uptime above 100% and latency under 0ms", () => {
+    const out = normalizeConstraints([
+      { field: "uptime", operator: "gt", value: 100, mandatory: true },
+      { field: "latencyMs", operator: "lte", value: -1, mandatory: true },
+    ]);
+    expect(out.every((c) => !c.mandatory && c.priority === 10)).toBe(true);
+  });
+  it("keeps a real hard limit, including 'free' (price at most $0)", () => {
+    const real = [
+      { field: "price", operator: "lte", value: 0, mandatory: true },
+      { field: "uptime", operator: "gte", value: 100, mandatory: true },
+      { field: "price", operator: "lt", value: 50, mandatory: true },
+    ];
+    expect(normalizeConstraints(real).every((c) => c.mandatory)).toBe(true);
+  });
+});
+
+describe("normalizeConstraints (L39: a limit the user wrote stays hard)", () => {
+  const zero = [{ field: "price", operator: "lt", value: 0, mandatory: true }];
+  it("keeps 'less than $0' mandatory when the user wrote that number, so it goes to review", () => {
+    expect(normalizeConstraints(zero, "An email service that costs less than $0 a month.")[0].mandatory).toBe(true);
+  });
+  it("still softens it when no such number was written ('cheapest', '500 cities')", () => {
+    expect(normalizeConstraints(zero, "Cheapest VMs for 500 cities.")[0].mandatory).toBe(false);
   });
 });

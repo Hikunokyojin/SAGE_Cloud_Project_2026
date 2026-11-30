@@ -229,6 +229,62 @@ describe("Intent reproducibility", () => {
     expect(system).toContain("container-registry");
   });
 
+  it("L35: passes the model's clarifying question through for a vague single request", async () => {
+    fetchMock.mockResolvedValue(groqResponse(JSON.stringify({ capability: "storage", category: "object-storage", constraints: [], clarify: "  What do you want to store?  " })));
+    const { handler } = await import("./index");
+    const out = await handler({ requestId: "r1", rawInput: "I need storage." } as IntentAgentInput);
+    expect(out.clarify).toBe("What do you want to store?");
+  });
+
+  it("L35: drops an empty clarifying question", async () => {
+    fetchMock.mockResolvedValue(groqResponse(JSON.stringify({ capability: "email delivery", category: "email-delivery", constraints: [], clarify: " " })));
+    const { handler } = await import("./index");
+    const out = await handler({ requestId: "r1", rawInput: "send emails" } as IntentAgentInput);
+    expect(out.clarify).toBeUndefined();
+  });
+
+  it("L37: drops the question when the user already stated a limit (the service is clear)", async () => {
+    fetchMock.mockResolvedValue(groqResponse(JSON.stringify({
+      capability: "object storage", category: "object-storage",
+      constraints: [{ field: "latencyMs", operator: "lt", value: 0, mandatory: false, priority: 9 }],
+      clarify: "What latency do you need?",
+    })));
+    const { handler } = await import("./index");
+    const out = await handler({ requestId: "r1", rawInput: "Lowest-latency object storage." } as IntentAgentInput);
+    expect(out.clarify).toBeUndefined();
+  });
+
+  it("L37: tells the model to ask only which kind of service, never for numbers or steps", async () => {
+    const { handler } = await import("./index");
+    await handler({ requestId: "r1", rawInput: "send emails" } as IntentAgentInput);
+    const system: string = JSON.parse(fetchMock.mock.calls[0][1].body).messages[0].content;
+    expect(system).toMatch(/only to choose between kinds of service/);
+    expect(system).toMatch(/"cheapest"/);
+  });
+
+  it("L35/L36: tells the model when to ask and when a near category is not a match", async () => {
+    const { handler } = await import("./index");
+    await handler({ requestId: "r1", rawInput: "send emails" } as IntentAgentInput);
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+    const system: string = body.messages[0].content;
+    expect(system).toMatch(/"clarify"/);
+    expect(system).toMatch(/do this exact job/);
+    expect(body.response_format.json_schema.schema.properties.clarify.type).toBe("string");
+  });
+
+  it("L40: never caches a parse from the fallback model, so the next request asks the primary again", async () => {
+    const failed = { ok: false, status: 500, text: async () => "upstream error", json: async () => ({}) };
+    const fallback = groqResponse(JSON.stringify({ capability: "kubernetes", category: "compute", constraints: [] }));
+    fetchMock
+      .mockResolvedValueOnce(failed).mockResolvedValueOnce(fallback)
+      .mockResolvedValueOnce(failed).mockResolvedValueOnce(fallback);
+    const { handler } = await import("./index");
+    await handler({ requestId: "r1", rawInput: "I need a managed Kubernetes cluster." } as IntentAgentInput);
+    await handler({ requestId: "r2", rawInput: "I need a managed Kubernetes cluster." } as IntentAgentInput);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(sharedStore.size).toBe(0);
+  });
+
   it("reuses the parse for the same request, ignoring case and spacing", async () => {
     const { handler } = await import("./index");
     const a = await handler({ requestId: "r1", rawInput: "Send  emails" } as IntentAgentInput);

@@ -105,6 +105,35 @@ function makeInvoker(overrides: Partial<AgentInvoker> = {}): AgentInvoker {
 }
 
 describe("runPipeline", () => {
+  it("sends a self-contradictory request to review before any search (L30)", async () => {
+    const invoker = makeInvoker();
+    const result = await runPipeline("req-l30", "image resizing that is both the most expensive and the cheapest option", invoker);
+    expect(result.status).toBe("paused_for_review");
+    if (result.status !== "paused_for_review") return;
+    expect(result.review?.reason).toMatch(/^contradictory_request/);
+    expect(invoker.broker).not.toHaveBeenCalled();
+    expect(invoker.escalateUnsatisfiable).toHaveBeenCalledWith(expect.objectContaining({ kind: "contradictory_request" }));
+  });
+
+  it("refuses a misuse request at the Input Guard without calling any later agent (L29)", async () => {
+    const invoker = makeInvoker({
+      inputGuard: vi.fn(async (input) => ({
+        requestId: input.requestId,
+        rawInput: input.rawInput,
+        sanitizedInput: input.rawInput,
+        flagged: true,
+        detectedPatterns: ["phishing"],
+        refused: { category: "phishing", reason: "This request was refused because it asks for phishing." },
+      })),
+    });
+    const result = await runPipeline("req-l29", "send phishing emails", invoker);
+    expect(result.status).toBe("refused");
+    if (result.status !== "refused") return;
+    expect(result.category).toBe("phishing");
+    expect(result.reason).toMatch(/refused/);
+    expect(invoker.intent).not.toHaveBeenCalled();
+  });
+
   it("runs the full chain and returns 'completed' when the first candidate is approved on the first attempt", async () => {
     const invoker = makeInvoker();
 
@@ -272,6 +301,44 @@ describe("runPipeline", () => {
     expect(call.reason).toContain("highly reliable database service");
     // Links into the provenance chain right after Intent's decision.
     expect(call.parentDecisionId).toBe(vi.mocked(invoker.intent).mock.calls[0][0].decisionId);
+  });
+
+  it("L35: pauses a vague request with Intent's clarifying question, before any search", async () => {
+    const invoker = makeInvoker({
+      intent: vi.fn(async (input) => ({
+        requestId: input.requestId,
+        capability: "storage",
+        category: "object-storage",
+        clarify: "What do you want to store: files, objects such as images, or database records?",
+        constraints: [] as Constraint[],
+        rawInput: input.rawInput,
+      })),
+    });
+
+    const result = await runPipeline("req-vague", "I need storage.", invoker);
+
+    expect(result.status).toBe("paused_for_review");
+    expect(invoker.broker).not.toHaveBeenCalled();
+    const call = vi.mocked(invoker.escalateUnsatisfiable).mock.calls[0][0];
+    expect(call.kind).toBe("needs_clarification");
+    expect(call.question).toContain("What do you want to store");
+  });
+
+  it("L35: a human-resumed request is not paused again for the same question", async () => {
+    const invoker = makeInvoker();
+    const intent = {
+      requestId: "req-vague",
+      capability: "object storage for images",
+      category: "object-storage",
+      clarify: "What do you want to store?",
+      constraints: [] as Constraint[],
+      rawInput: "I need storage.",
+    };
+
+    const result = await resumePipeline("req-vague", intent, invoker, "human-decision");
+
+    expect(result.status).not.toBe("paused_for_review");
+    expect(invoker.broker).toHaveBeenCalled();
   });
 
   it("escalates to a human without calling Negotiator when Broker finds no candidates", async () => {
