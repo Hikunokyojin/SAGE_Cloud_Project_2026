@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { initiateAuthRequest, parseAuthResponse, requestUrl, requestHeaders, isValid } from "./auth";
+import type { Session } from "./auth";
+import { initiateAuthRequest, parseAuthResponse, requestUrl, requestHeaders, isValid, newPasswordRequest } from "./auth";
 
 const cfg = { region: "ap-south-1", clientId: "abc123" };
 
@@ -16,15 +17,32 @@ describe("pilot sign-in", () => {
   });
 
   it("turns a successful reply into a session that expires", () => {
-    const s = parseAuthResponse(200, { AuthenticationResult: { IdToken: "tok", ExpiresIn: 3600 } }, "a@b.c", 1000);
+    const s = parseAuthResponse(200, { AuthenticationResult: { IdToken: "tok", ExpiresIn: 3600 } }, "a@b.c", 1000) as Session;
     expect(s).toEqual({ idToken: "tok", email: "a@b.c", expiresAt: 1000 + 3600_000 });
     expect(isValid(s, 2000)).toBe(true);
     expect(isValid(s, 1000 + 3600_000)).toBe(false);
   });
 
-  it("gives a plain message for a wrong password and for a temporary password", () => {
+  it("gives a plain message for a wrong password", () => {
     expect(() => parseAuthResponse(400, { __type: "NotAuthorizedException" }, "a")).toThrow("Wrong email or password.");
-    expect(() => parseAuthResponse(200, { ChallengeName: "NEW_PASSWORD_REQUIRED" }, "a")).toThrow(/temporary password/);
+    expect(() => parseAuthResponse(400, { __type: "InvalidPasswordException", message: "Password does not conform to policy" }, "a")).toThrow(/policy/);
+  });
+
+  it("asks for a new password when signing in with the temporary one AWS emailed", () => {
+    expect(parseAuthResponse(200, { ChallengeName: "NEW_PASSWORD_REQUIRED", Session: "sess" }, "a")).toEqual({ newPasswordRequired: true, session: "sess" });
+    expect(() => parseAuthResponse(200, { ChallengeName: "SMS_MFA", Session: "s" }, "a")).toThrow();
+  });
+
+  it("answers the new-password challenge with RespondToAuthChallenge", () => {
+    const { url, init } = newPasswordRequest(cfg, "a@b.c", "NewPassword123", "sess");
+    expect(url).toBe("https://cognito-idp.ap-south-1.amazonaws.com/");
+    expect((init.headers as Record<string, string>)["X-Amz-Target"]).toBe("AWSCognitoIdentityProviderService.RespondToAuthChallenge");
+    expect(JSON.parse(init.body as string)).toEqual({
+      ChallengeName: "NEW_PASSWORD_REQUIRED",
+      ClientId: "abc123",
+      Session: "sess",
+      ChallengeResponses: { USERNAME: "a@b.c", NEW_PASSWORD: "NewPassword123" },
+    });
   });
 
   it("sends signed-in requests to the protected route with the token, others to the public demo", () => {
