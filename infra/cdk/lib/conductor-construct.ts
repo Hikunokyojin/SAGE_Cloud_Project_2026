@@ -152,6 +152,15 @@ export class ConductorConstruct extends Construct {
       signInAliases: { email: true },
       passwordPolicy: { minLength: 12, requireSymbols: false },
       accountRecovery: cognito.AccountRecovery.EMAIL_ONLY,
+      // RT1: AWS emails each invited participant a temporary password; the dashboard then
+      // asks them to choose their own, so the operator never sees it. Valid for 7 days.
+      userInvitation: {
+        emailSubject: "Your SAGE pilot sign-in",
+        emailBody:
+          "Your SAGE pilot account is ready. Sign-in email: {username} Temporary password: {####} " +
+          "Sign in at https://hikunokyojin.github.io/SAGE_Cloud_Project_2026/ within 7 days; you will then choose your own password. " +
+          "Guide: https://hikunokyojin.github.io/SAGE_Cloud_Project_2026/pilot.html",
+      },
       removalPolicy: RemovalPolicy.RETAIN,
     });
     this.userPoolClient = this.userPool.addClient("DashboardClient", {

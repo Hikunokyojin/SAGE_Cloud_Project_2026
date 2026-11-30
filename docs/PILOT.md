@@ -15,8 +15,8 @@ Invite and guide page: <https://hikunokyojin.github.io/SAGE_Cloud_Project_2026/p
    node scripts/pilot-invite.mjs participants.txt
    ```
 
-   This creates each account in the `sage-pilot-users` Cognito pool with a random permanent password (AWS sends no email) and writes ready-to-send invitations to `pilot-invitations.local.txt` (git-ignored). Existing accounts are skipped, so the script can be re-run with new names.
-3. Send each invitation from your own mailbox, then delete `pilot-invitations.local.txt`; it contains passwords.
+   This creates each account in the `sage-pilot-users` Cognito pool. AWS emails the person a temporary password (subject "Your SAGE pilot sign-in", valid 7 days); at first sign-in the dashboard asks them to choose their own, so no password passes through the operator. The script also writes a personal invitation per person (no password) to `pilot-invitations.local.txt` (git-ignored). Existing accounts are skipped, so it can be re-run with new names; `--resend` re-sends AWS's email to existing addresses whose temporary password expired.
+3. Send each invitation from your own mailbox. AWS's default sender allows 50 emails a day, enough for the pilot.
 
 Aim for about 20 participants so that 15 complete; 20 requests each gives about 400.
 

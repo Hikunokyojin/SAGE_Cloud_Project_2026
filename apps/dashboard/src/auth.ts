@@ -14,6 +14,32 @@ export interface Session {
   expiresAt: number;
 }
 
+// First sign-in with the temporary password AWS emailed: Cognito asks for a new one.
+export interface NewPasswordChallenge {
+  newPasswordRequired: true;
+  session: string;
+}
+
+function cognitoCall(cfg: CognitoConfig, target: string, body: object): { url: string; init: RequestInit } {
+  return {
+    url: `https://cognito-idp.${cfg.region}.amazonaws.com/`,
+    init: {
+      method: "POST",
+      headers: { "Content-Type": "application/x-amz-json-1.1", "X-Amz-Target": `AWSCognitoIdentityProviderService.${target}` },
+      body: JSON.stringify(body),
+    },
+  };
+}
+
+export function newPasswordRequest(cfg: CognitoConfig, email: string, newPassword: string, session: string): { url: string; init: RequestInit } {
+  return cognitoCall(cfg, "RespondToAuthChallenge", {
+    ChallengeName: "NEW_PASSWORD_REQUIRED",
+    ClientId: cfg.clientId,
+    Session: session,
+    ChallengeResponses: { USERNAME: email, NEW_PASSWORD: newPassword },
+  });
+}
+
 export function initiateAuthRequest(cfg: CognitoConfig, email: string, password: string): { url: string; init: RequestInit } {
   return {
     url: `https://cognito-idp.${cfg.region}.amazonaws.com/`,
@@ -33,18 +59,20 @@ export function initiateAuthRequest(cfg: CognitoConfig, email: string, password:
 }
 
 // Turns Cognito's reply into a session, or throws a message a person can act on.
-export function parseAuthResponse(status: number, body: any, email: string, now = Date.now()): Session {
+export function parseAuthResponse(status: number, body: any, email: string, now = Date.now()): Session | NewPasswordChallenge {
   if (status !== 200) {
     const type = String(body?.__type ?? "");
     if (type.includes("NotAuthorizedException") || type.includes("UserNotFoundException")) {
       throw new Error("Wrong email or password.");
     }
+    if (type.includes("InvalidPasswordException")) throw new Error(`New password not accepted: ${body?.message ?? "use at least 12 characters with upper and lower case letters and a digit"}.`);
     if (type.includes("PasswordResetRequiredException")) throw new Error("A password reset is required; ask the operator.");
     throw new Error(body?.message ?? `Sign-in failed (HTTP ${status}).`);
   }
-  if (body?.ChallengeName) {
-    throw new Error("This account still has a temporary password; ask the operator to set a permanent one.");
+  if (body?.ChallengeName === "NEW_PASSWORD_REQUIRED" && body?.Session) {
+    return { newPasswordRequired: true, session: body.Session };
   }
+  if (body?.ChallengeName) throw new Error("This sign-in needs a step the dashboard does not support; ask the operator.");
   const result = body?.AuthenticationResult;
   if (!result?.IdToken) throw new Error("Sign-in failed: no token returned.");
   return { idToken: result.IdToken, email, expiresAt: now + (result.ExpiresIn ?? 3600) * 1000 };

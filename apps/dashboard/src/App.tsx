@@ -4,7 +4,7 @@ import { ReviewPage } from "./ReviewPage";
 import { parseReviewHash } from "./review";
 import { chainView, type ChainResult } from "./chain";
 import {
-  initiateAuthRequest, parseAuthResponse, isValid, requestUrl, requestHeaders, feedbackUrl,
+  initiateAuthRequest, newPasswordRequest, parseAuthResponse, isValid, requestUrl, requestHeaders, feedbackUrl,
   loadSession, saveSession, type Session,
 } from "./auth";
 
@@ -19,6 +19,8 @@ function PilotSignIn({ session, onChange }: { session: Session | null; onChange:
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [challenge, setChallenge] = useState<string | null>(null);
+  const [newPassword, setNewPassword] = useState("");
   if (!COGNITO.clientId) return null;
 
   if (isValid(session)) {
@@ -35,10 +37,20 @@ function PilotSignIn({ session, onChange }: { session: Session | null; onChange:
     setBusy(true);
     setError(null);
     try {
-      const { url, init } = initiateAuthRequest({ region: COGNITO.region, clientId: COGNITO.clientId! }, email, password);
+      const cfg = { region: COGNITO.region, clientId: COGNITO.clientId! };
+      const { url, init } = challenge
+        ? newPasswordRequest(cfg, email, newPassword, challenge)
+        : initiateAuthRequest(cfg, email, password);
       const res = await fetch(url, init);
-      onChange(parseAuthResponse(res.status, await res.json(), email));
+      const out = parseAuthResponse(res.status, await res.json(), email);
+      if ("newPasswordRequired" in out) {
+        setChallenge(out.session);
+      } else {
+        setChallenge(null);
+        onChange(out);
+      }
       setPassword("");
+      setNewPassword("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Sign-in failed.");
     } finally {
@@ -48,10 +60,20 @@ function PilotSignIn({ session, onChange }: { session: Session | null; onChange:
 
   return (
     <form className="pilot-signin" onSubmit={signIn}>
-      <span>Pilot users:</span>
-      <input type="email" placeholder="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-      <input type="password" placeholder="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-      <button type="submit" disabled={busy}>{busy ? "Signing in..." : "Sign in"}</button>
+      {challenge ? (
+        <>
+          <span>Choose your own password (12+ characters, upper and lower case, a digit):</span>
+          <input type="password" placeholder="new password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} minLength={12} required />
+          <button type="submit" disabled={busy}>{busy ? "Saving..." : "Set password"}</button>
+        </>
+      ) : (
+        <>
+          <span>Pilot users:</span>
+          <input type="email" placeholder="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+          <input type="password" placeholder="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <button type="submit" disabled={busy}>{busy ? "Signing in..." : "Sign in"}</button>
+        </>
+      )}
       {error && <span className="error">{error}</span>}
     </form>
   );
