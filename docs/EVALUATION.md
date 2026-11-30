@@ -467,3 +467,7 @@ The faithfulness check (T4.6) re-run on every live Explainer audit record writte
 | **Total** | **411 / 411** | **0** |
 
 RT14's 200 live requests are met. In 51 cases (12%) the model's own wording failed the claim check and the plain fact sheet was sent instead, which is the designed fallback.
+
+## Five repeated runs of the 160 cases (T4.3, in progress)
+
+`evaluation/src/repeat-160.ts` runs the full pipeline in-process five times over the 160 cases. Each run is independent: no shared Intent cache, a fresh process per run (empty in-memory cache) and Groq only, with no fallback model (L40). The free model allows about 200,000 tokens a day, so it runs in daily chunks (`evaluation/t43-daily.cmd`, Windows scheduled task "SAGE T4.3 repeat runs", 09:00), stops when the day's quota is used up and resumes from `results/t43-repeat-progress.json` the next day. `results/t43-repeat.json` holds each run's accuracy and 95% interval, the mean, spread and range across runs, and the cases that pass in some runs but not others.
