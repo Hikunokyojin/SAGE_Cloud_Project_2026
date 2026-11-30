@@ -15,6 +15,7 @@ import { createRateLimiter } from "./rateLimit";
 import { createOriginGuard } from "./originGuard";
 import { modelBusy } from "./modelBusy";
 import { dependencyDown } from "./dependencyDown";
+import { parseFeedback, participantFrom } from "./feedback";
 
 const app = express();
 // Behind API Gateway the visitor address arrives in X-Forwarded-For. Trust exactly one
@@ -121,6 +122,33 @@ app.post("/requests/:requestId/resolve", async (req, res) => {
     res.status(200).json(await review.resolve(req.params.requestId, req.body));
   } catch (err) {
     sendReviewError(res, err);
+  }
+});
+
+// RT1 pilot: "was this answer right?" from a signed-in participant (reached via /pilot/*,
+// where API Gateway has verified the token). Stored in the audit trail with a hashed id.
+app.post("/requests/:requestId/feedback", async (req, res) => {
+  const participant = participantFrom(req.get("authorization"));
+  if (!participant) return res.status(401).json({ error: "Sign in to the pilot to give feedback." });
+  let feedback;
+  try {
+    feedback = parseFeedback(req.body);
+  } catch (err) {
+    return res.status(400).json({ error: err instanceof Error ? err.message : "Invalid feedback" });
+  }
+  try {
+    await recordDecision({
+      requestId: req.params.requestId,
+      agent: "PilotParticipant",
+      timestamp: new Date().toISOString(),
+      input: { participant },
+      output: feedback,
+      reasoning: `Pilot participant judged the answer ${feedback.correct ? "correct" : "not correct"}.`,
+    });
+    return res.status(200).json({ recorded: true });
+  } catch (err) {
+    console.error("could not store feedback", err);
+    return res.status(500).json({ error: "Could not store feedback" });
   }
 });
 

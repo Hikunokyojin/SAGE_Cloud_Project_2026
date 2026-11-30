@@ -4,7 +4,7 @@ import { ReviewPage } from "./ReviewPage";
 import { parseReviewHash } from "./review";
 import { chainView, type ChainResult } from "./chain";
 import {
-  initiateAuthRequest, parseAuthResponse, isValid, requestUrl, requestHeaders,
+  initiateAuthRequest, parseAuthResponse, isValid, requestUrl, requestHeaders, feedbackUrl,
   loadSession, saveSession, type Session,
 } from "./auth";
 
@@ -212,6 +212,37 @@ function StatusBanner({ status, recheck }: { status: BackendStatus; recheck: () 
   );
 }
 
+// RT1: after each answer a signed-in pilot participant says whether it was right.
+function PilotFeedback({ apiBase, session, requestId }: { apiBase: string; session: Session; requestId: string }) {
+  const [comment, setComment] = useState("");
+  const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
+  async function send(correct: boolean) {
+    setState("sending");
+    try {
+      const res = await fetch(feedbackUrl(apiBase, requestId), {
+        method: "POST",
+        headers: requestHeaders(session),
+        body: JSON.stringify({ correct, ...(comment.trim() ? { comment: comment.trim() } : {}) }),
+      });
+      setState(res.ok ? "done" : "error");
+    } catch {
+      setState("error");
+    }
+  }
+  if (state === "done") return <p className="feedback-done">Thank you, your answer is recorded.</p>;
+  return (
+    <div className="feedback">
+      <p><strong>Was this the right answer for your request?</strong></p>
+      <textarea placeholder="Optional: what was wrong or missing?" value={comment} maxLength={1000} onChange={(e) => setComment(e.target.value)} rows={2} />
+      <div>
+        <button type="button" disabled={state === "sending"} onClick={() => send(true)}>Yes, right</button>{" "}
+        <button type="button" disabled={state === "sending"} onClick={() => send(false)}>No, not right</button>
+      </div>
+      {state === "error" && <p className="error">Could not record your answer. Please try again.</p>}
+    </div>
+  );
+}
+
 export function App() {
   const [apiBase, setApiBase] = useState(loadApiBase);
   const { status: backendStatus, recheck } = useBackendStatus(apiBase);
@@ -343,6 +374,9 @@ export function App() {
               <p className="escalated">Escalated to Human-in-the-Loop: {pipelineResult.escalation.explanation}</p>
             )}
             {pipelineResult.error && <p className="error">{pipelineResult.error}</p>}
+            {isValid(session) && pipelineResult.requestId && (
+              <PilotFeedback key={pipelineResult.requestId} apiBase={apiBase} session={session} requestId={pipelineResult.requestId} />
+            )}
           </div>
         )}
       </section>

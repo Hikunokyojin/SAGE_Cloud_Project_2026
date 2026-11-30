@@ -273,7 +273,9 @@ export type AgentName =
   | "NegotiatorAgent"
   | "ReviewerAgent"
   | "ExplainerAgent"
-  | "HumanInTheLoop";
+  | "HumanInTheLoop"
+  // RT1: a pilot participant's judgement of an answer.
+  | "PilotParticipant";
 
 export interface AuditRecord {
   requestId: string;

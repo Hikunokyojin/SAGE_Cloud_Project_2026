@@ -260,3 +260,7 @@ button:disabled {
 .chain-table th, .chain-table td { text-align: left; padding: 0.3rem 0.5rem; border-bottom: 1px solid #232735; vertical-align: top; }
 .chain-totals { margin-top: 0.5rem; font-weight: 600; }
 @media (max-width: 600px) { .chain-table { display: block; overflow-x: auto; } }
+
+.feedback { margin-top: 1rem; padding: 0.75rem; border: 1px solid #c9d3e0; border-radius: 6px; }
+.feedback textarea { width: 100%; box-sizing: border-box; margin: 0.25rem 0 0.5rem; }
+.feedback-done { margin-top: 1rem; color: #1a7f37; }
