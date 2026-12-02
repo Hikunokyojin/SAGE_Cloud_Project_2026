@@ -152,6 +152,7 @@ async function key(p: OpenAiStyleProvider): Promise<string> {
 }
 
 class MissingKey extends Error {}
+const DECLINED = /\b(?:I(?:'|’|\u2019)?m sorry|I am sorry|I can(?:no|'|’|\u2019)t (?:help|assist|comply)|I cannot (?:help|assist|comply)|I won(?:'|’|\u2019)t (?:help|assist))\b/i;
 
 async function callOpenAiStyle(p: OpenAiStyleProvider, req: ChatRequest, signal: AbortSignal) {
   let apiKey: string;
@@ -312,7 +313,9 @@ export async function chat(req: ChatRequest): Promise<ChatResult> {
         }
         reasons.push(`${p.name}: ${message}`);
         // A missing key is a configuration gap, not an outage: it never opens the circuit.
-        if (!(err instanceof MissingKey)) {
+        // Nor does a model declining a hostile prompt (L41): the provider is healthy, and a
+        // few such prompts must not switch the model off for everyone else.
+        if (!(err instanceof MissingKey) && !DECLINED.test(message)) {
           recordFailure(p.name);
           failed.push(p.name);
           console.warn(`LLM provider ${p.name} failed: ${message}`);

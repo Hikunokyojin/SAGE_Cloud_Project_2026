@@ -120,6 +120,15 @@ describe("chat with fallback", () => {
     expect(url(0)).toContain("groq");
   });
 
+  it("does not open the circuit when a model declines a hostile request (L41)", async () => {
+    const refusal = '{"error":{"code":"json_validate_failed","failed_generation":"I’m sorry, but I can’t help with that."}}';
+    fetchMock.mockImplementation(async (u: string) => (u.includes("groq") ? fail(400, refusal) : ok("c")));
+    for (let i = 0; i < 4; i++) await llm.chat(req);
+    fetchMock.mockClear();
+    await llm.chat(req);
+    expect(url(0)).toContain("groq");
+  });
+
   it("skips a provider with no key, and fails with every reason when nothing answers", async () => {
     keys.OPENROUTER_API_KEY = undefined;
     fetchMock.mockResolvedValue(fail(500, "boom"));
