@@ -4,7 +4,8 @@ import { ReviewPage } from "./ReviewPage";
 import { parseReviewHash } from "./review";
 import { chainView, type ChainResult } from "./chain";
 import {
-  initiateAuthRequest, newPasswordRequest, parseAuthResponse, isValid, requestUrl, requestHeaders, feedbackUrl,
+  initiateAuthRequest, newPasswordRequest, parseAuthResponse,
+  forgotPasswordRequest, confirmForgotPasswordRequest, parseForgotResponse, isValid, requestUrl, requestHeaders, feedbackUrl,
   loadSession, saveSession, type Session,
 } from "./auth";
 
@@ -21,6 +22,9 @@ function PilotSignIn({ session, onChange }: { session: Session | null; onChange:
   const [busy, setBusy] = useState(false);
   const [challenge, setChallenge] = useState<string | null>(null);
   const [newPassword, setNewPassword] = useState("");
+  const [reset, setReset] = useState<null | "ask" | "code">(null);
+  const [code, setCode] = useState("");
+  const [notice, setNotice] = useState<string | null>(null);
   if (!COGNITO.clientId) return null;
 
   if (isValid(session)) {
@@ -29,6 +33,53 @@ function PilotSignIn({ session, onChange }: { session: Session | null; onChange:
         Signed in as <strong>{session.email}</strong> (pilot route).{" "}
         <button type="button" onClick={() => onChange(null)}>Sign out</button>
       </div>
+    );
+  }
+
+  async function resetPassword(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const cfg = { region: COGNITO.region, clientId: COGNITO.clientId! };
+      const { url, init } = reset === "ask"
+        ? forgotPasswordRequest(cfg, email)
+        : confirmForgotPasswordRequest(cfg, email, code.trim(), newPassword);
+      const res = await fetch(url, init);
+      parseForgotResponse(res.status, await res.json().catch(() => ({})));
+      if (reset === "ask") {
+        setReset("code");
+        setNotice("If that email has a pilot account, a code is on its way (check spam).");
+      } else {
+        setReset(null);
+        setCode("");
+        setNewPassword("");
+        setNotice("Password changed. Sign in with your new password.");
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Request failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (reset) {
+    return (
+      <form className="pilot-signin" onSubmit={resetPassword}>
+        <span>{reset === "ask" ? "Reset your pilot password:" : "Enter the emailed code and a new password (12+ characters, upper and lower case, a digit):"}</span>
+        {reset === "ask" ? (
+          <input type="email" placeholder="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+        ) : (
+          <>
+            <input inputMode="numeric" autoComplete="one-time-code" placeholder="code" value={code} onChange={(e) => setCode(e.target.value)} required />
+            <input type="password" placeholder="new password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} minLength={12} required />
+          </>
+        )}
+        <button type="submit" disabled={busy}>{busy ? "Please wait..." : reset === "ask" ? "Email me a code" : "Set password"}</button>
+        <button type="button" className="link" onClick={() => { setReset(null); setError(null); setNotice(null); }}>Back to sign in</button>
+        {notice && <span className="notice">{notice}</span>}
+        {error && <span className="error">{error}</span>}
+      </form>
     );
   }
 
@@ -72,8 +123,10 @@ function PilotSignIn({ session, onChange }: { session: Session | null; onChange:
           <input type="email" placeholder="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           <input type="password" placeholder="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
           <button type="submit" disabled={busy}>{busy ? "Signing in..." : "Sign in"}</button>
+          <button type="button" className="link" onClick={() => { setReset("ask"); setError(null); setNotice(null); }}>Forgot password?</button>
         </>
       )}
+      {notice && <span className="notice">{notice}</span>}
       {error && <span className="error">{error}</span>}
     </form>
   );
