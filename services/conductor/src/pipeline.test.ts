@@ -147,6 +147,16 @@ describe("runPipeline", () => {
     expect(result.reason).toMatch(/refused/);
   });
 
+  it("also refuses when a later stage's model call is declined (L41)", async () => {
+    const invoker = makeInvoker({
+      broker: vi.fn(async () => {
+        throw new Error("No language model answered. groq: I’m sorry, but I can’t help with that.");
+      }),
+    });
+    const result = await runPipeline("req-l41b", "I need a cheap image resizer", invoker);
+    expect(result.status).toBe("refused");
+  });
+
   it("runs the full chain and returns 'completed' when the first candidate is approved on the first attempt", async () => {
     const invoker = makeInvoker();
 

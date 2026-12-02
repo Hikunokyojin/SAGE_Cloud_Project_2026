@@ -159,8 +159,14 @@ export async function runPipeline(
   options: PipelineOptions = {}
 ): Promise<PipelineResult> {
   const timings: StageTiming[] = [];
-  const result = await runStages(requestId, rawInput, withTimings(invoker, timings), options);
-  return { ...result, timings };
+  try {
+    const result = await runStages(requestId, rawInput, withTimings(invoker, timings), options);
+    return { ...result, timings };
+  } catch (err) {
+    // L41: whichever stage asked the model, a declined request is refused, not a failure.
+    if (!modelRefused(err)) throw err;
+    return { status: "refused", requestId, category: "model-refusal", reason: "This request was refused: it could not be processed safely.", timings };
+  }
 }
 
 // Resumes a paused request from the Broker onward with an intent a human edited
@@ -196,20 +202,12 @@ async function runStages(
   }
 
   const intentDecisionId = randomUUID();
-  let intent: Intent;
-  try {
-    intent = await invoker.intent({
-      requestId,
-      rawInput: guardResult.sanitizedInput,
-      decisionId: intentDecisionId,
-      parentDecisionId: inputGuardDecisionId,
-    });
-  } catch (err) {
-    if (modelRefused(err)) {
-      return { status: "refused", requestId, category: "model-refusal", reason: "This request was refused: it could not be processed safely." };
-    }
-    throw err;
-  }
+  const intent = await invoker.intent({
+    requestId,
+    rawInput: guardResult.sanitizedInput,
+    decisionId: intentDecisionId,
+    parentDecisionId: inputGuardDecisionId,
+  });
 
   return fromIntent(requestId, intent, invoker, intentDecisionId, options);
 }
