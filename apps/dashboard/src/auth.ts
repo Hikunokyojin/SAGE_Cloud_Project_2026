@@ -40,6 +40,27 @@ export function newPasswordRequest(cfg: CognitoConfig, email: string, newPasswor
   });
 }
 
+// Forgotten password: Cognito emails a code, then the code and a new password are sent back.
+export function forgotPasswordRequest(cfg: CognitoConfig, email: string): { url: string; init: RequestInit } {
+  return cognitoCall(cfg, "ForgotPassword", { ClientId: cfg.clientId, Username: email });
+}
+
+export function confirmForgotPasswordRequest(cfg: CognitoConfig, email: string, code: string, newPassword: string): { url: string; init: RequestInit } {
+  return cognitoCall(cfg, "ConfirmForgotPassword", { ClientId: cfg.clientId, Username: email, ConfirmationCode: code, Password: newPassword });
+}
+
+export function parseForgotResponse(status: number, body: any): void {
+  if (status === 200) return;
+  const type = String(body?.__type ?? "");
+  if (type.includes("CodeMismatchException")) throw new Error("That code is not right; check the latest email.");
+  if (type.includes("ExpiredCodeException")) throw new Error("That code has expired; ask for a new one.");
+  if (type.includes("NotAuthorizedException")) throw new Error("This account still has its temporary password: sign in with the one AWS emailed you, or reply to your invitation for a new one.");
+  if (type.includes("LimitExceededException") || type.includes("TooManyRequestsException")) throw new Error("Too many attempts; please try again later.");
+  if (type.includes("InvalidPasswordException")) throw new Error(`New password not accepted: ${body?.message ?? "use at least 12 characters with upper and lower case letters and a digit"}.`);
+  if (type.includes("UserNotFoundException")) throw new Error("No pilot account uses that email.");
+  throw new Error(body?.message ?? `Request failed (HTTP ${status}).`);
+}
+
 export function initiateAuthRequest(cfg: CognitoConfig, email: string, password: string): { url: string; init: RequestInit } {
   return {
     url: `https://cognito-idp.${cfg.region}.amazonaws.com/`,
