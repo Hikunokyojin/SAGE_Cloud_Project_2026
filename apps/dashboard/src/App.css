@@ -206,20 +206,6 @@ button:disabled {
   font: inherit;
 }
 
-.pilot-signin {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  align-items: center;
-  margin-top: 0.75rem;
-}
-.pilot-signin input {
-  min-width: 0;
-}
-.pilot-signin .error {
-  color: #c0392b;
-}
-
 .review {
   border: 2px solid #e0a100;
   border-radius: 8px;
@@ -265,5 +251,21 @@ button:disabled {
 .feedback textarea { width: 100%; box-sizing: border-box; margin: 0.25rem 0 0.5rem; }
 .feedback-done { margin-top: 1rem; color: #1a7f37; }
 
-.pilot-signin .link { background: none; border: none; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; font-size: 0.9em; }
-.pilot-signin .notice { color: #2e7d32; }
+
+/* Pilot sign-in: a panel like the others, accented so it reads as optional. */
+.pilot { border-left: 3px solid #5b8def; }
+.pilot-intro { color: #9aa0ac; font-size: 0.9rem; margin: -0.25rem 0 1rem; }
+.pilot-intro a { color: #5b8def; }
+.pilot-form { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem 1rem; }
+@media (max-width: 560px) { .pilot-form { grid-template-columns: 1fr; } }
+.pilot-form label { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.85rem; color: #9aa0ac; }
+.pilot-actions { grid-column: 1 / -1; display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.pilot-actions button { margin-top: 0; }
+.pilot-form .notice, .pilot-form .error { grid-column: 1 / -1; margin: 0; font-size: 0.9rem; }
+.pilot-form .notice { color: #4ade80; }
+button.link { background: none; color: #9aa0ac; padding: 0; font-weight: 400; text-decoration: underline; }
+button.link:hover { color: #e6e6e6; }
+button.secondary { background: transparent; color: #e6e6e6; border: 1px solid #2a2e39; margin-top: 0; }
+.pilot-signed-in { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; padding: 0.85rem 1.25rem; }
+.pilot-signed-in span:nth-child(2) { flex: 1; color: #c5c9d3; font-size: 0.92rem; }
+.pilot-badge { background: #5b8def22; color: #5b8def; border: 1px solid #5b8def55; border-radius: 999px; padding: 0.1rem 0.6rem; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; }
