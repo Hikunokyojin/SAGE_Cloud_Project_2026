@@ -29,10 +29,11 @@ function PilotSignIn({ session, onChange }: { session: Session | null; onChange:
 
   if (isValid(session)) {
     return (
-      <div className="pilot-signin">
-        Signed in as <strong>{session.email}</strong> (pilot route).{" "}
-        <button type="button" onClick={() => onChange(null)}>Sign out</button>
-      </div>
+      <section className="panel pilot pilot-signed-in">
+        <span className="pilot-badge">Pilot</span>
+        <span>Signed in as <strong>{session.email}</strong>. After each answer, please say whether it was right.</span>
+        <button type="button" className="secondary" onClick={() => onChange(null)}>Sign out</button>
+      </section>
     );
   }
 
@@ -65,21 +66,30 @@ function PilotSignIn({ session, onChange }: { session: Session | null; onChange:
 
   if (reset) {
     return (
-      <form className="pilot-signin" onSubmit={resetPassword}>
-        <span>{reset === "ask" ? "Reset your pilot password:" : "Enter the emailed code and a new password (12+ characters, upper and lower case, a digit):"}</span>
-        {reset === "ask" ? (
-          <input type="email" placeholder="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        ) : (
-          <>
-            <input inputMode="numeric" autoComplete="one-time-code" placeholder="code" value={code} onChange={(e) => setCode(e.target.value)} required />
-            <input type="password" placeholder="new password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} minLength={12} required />
-          </>
-        )}
-        <button type="submit" disabled={busy}>{busy ? "Please wait..." : reset === "ask" ? "Email me a code" : "Set password"}</button>
-        <button type="button" className="link" onClick={() => { setReset(null); setError(null); setNotice(null); }}>Back to sign in</button>
-        {notice && <span className="notice">{notice}</span>}
-        {error && <span className="error">{error}</span>}
-      </form>
+      <section className="panel pilot">
+        <h2>Reset your pilot password</h2>
+        <p className="pilot-intro">
+          {reset === "ask"
+            ? "Enter your pilot email and we will send you a code."
+            : "Enter the code from the email and choose a new password (12+ characters, upper and lower case, a digit)."}
+        </p>
+        <form className="pilot-form" onSubmit={resetPassword}>
+          {reset === "ask" ? (
+            <label>Email<input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
+          ) : (
+            <>
+              <label>Code<input inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} required /></label>
+              <label>New password<input type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} minLength={12} required /></label>
+            </>
+          )}
+          <div className="pilot-actions">
+            <button type="submit" disabled={busy}>{busy ? "Please wait..." : reset === "ask" ? "Email me a code" : "Set password"}</button>
+            <button type="button" className="link" onClick={() => { setReset(null); setError(null); setNotice(null); }}>Back to sign in</button>
+          </div>
+          {notice && <p className="notice">{notice}</p>}
+          {error && <p className="error">{error}</p>}
+        </form>
+      </section>
     );
   }
 
@@ -110,25 +120,32 @@ function PilotSignIn({ session, onChange }: { session: Session | null; onChange:
   }
 
   return (
-    <form className="pilot-signin" onSubmit={signIn}>
-      {challenge ? (
-        <>
-          <span>Choose your own password (12+ characters, upper and lower case, a digit):</span>
-          <input type="password" placeholder="new password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} minLength={12} required />
-          <button type="submit" disabled={busy}>{busy ? "Saving..." : "Set password"}</button>
-        </>
-      ) : (
-        <>
-          <span>Pilot users:</span>
-          <input type="email" placeholder="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-          <input type="password" placeholder="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-          <button type="submit" disabled={busy}>{busy ? "Signing in..." : "Sign in"}</button>
-          <button type="button" className="link" onClick={() => { setReset("ask"); setError(null); setNotice(null); }}>Forgot password?</button>
-        </>
-      )}
-      {notice && <span className="notice">{notice}</span>}
-      {error && <span className="error">{error}</span>}
-    </form>
+    <section className="panel pilot">
+      <h2>{challenge ? "Choose your password" : "Pilot sign-in"}</h2>
+      <p className="pilot-intro">
+        {challenge
+          ? "Welcome! Choose your own password to finish setting up (12+ characters, upper and lower case, a digit)."
+          : <>For invited pilot participants. Anyone can try SAGE below without signing in. <a href="pilot.html">Pilot guide</a></>}
+      </p>
+      <form className="pilot-form" onSubmit={signIn}>
+        {challenge ? (
+          <label>New password<input type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} minLength={12} required /></label>
+        ) : (
+          <>
+            <label>Email<input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
+            <label>Password<input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
+          </>
+        )}
+        <div className="pilot-actions">
+          <button type="submit" disabled={busy}>{busy ? "Please wait..." : challenge ? "Set password" : "Sign in"}</button>
+          {!challenge && (
+            <button type="button" className="link" onClick={() => { setReset("ask"); setError(null); setNotice(null); }}>Forgot password?</button>
+          )}
+        </div>
+        {notice && <p className="notice">{notice}</p>}
+        {error && <p className="error">{error}</p>}
+      </form>
+    </section>
   );
 }
 
@@ -411,8 +428,8 @@ export function App() {
           <input value={apiBase} onChange={(e) => persistApiBase(e.target.value)} />
         </label>
         <StatusBanner status={backendStatus} recheck={recheck} />
-        <PilotSignIn session={session} onChange={setSession} />
       </header>
+      <PilotSignIn session={session} onChange={setSession} />
       {reviewLink && <ReviewPage apiBase={apiBase} link={reviewLink} />}
 
       <section className="panel">
