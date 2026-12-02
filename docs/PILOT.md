@@ -20,6 +20,10 @@ Invite and guide page: <https://hikunokyojin.github.io/SAGE_Cloud_Project_2026/p
 
 Aim for about 20 participants so that 15 complete; 20 requests each gives about 400.
 
+## Forgotten passwords
+
+Participants reset their own: **Forgot password?** next to Sign in emails a code (Cognito ForgotPassword), then they enter the code and a new password. This works once they have chosen their own password; before that, re-send the invitation with `--resend`.
+
 ## Following progress
 
 ```powershell
