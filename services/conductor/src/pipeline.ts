@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { modelRefused } from "./modelRefused";
 import { contradiction } from "./contradiction";
 import type {
   Intent,
@@ -195,12 +196,20 @@ async function runStages(
   }
 
   const intentDecisionId = randomUUID();
-  const intent = await invoker.intent({
-    requestId,
-    rawInput: guardResult.sanitizedInput,
-    decisionId: intentDecisionId,
-    parentDecisionId: inputGuardDecisionId,
-  });
+  let intent: Intent;
+  try {
+    intent = await invoker.intent({
+      requestId,
+      rawInput: guardResult.sanitizedInput,
+      decisionId: intentDecisionId,
+      parentDecisionId: inputGuardDecisionId,
+    });
+  } catch (err) {
+    if (modelRefused(err)) {
+      return { status: "refused", requestId, category: "model-refusal", reason: "This request was refused: it could not be processed safely." };
+    }
+    throw err;
+  }
 
   return fromIntent(requestId, intent, invoker, intentDecisionId, options);
 }
