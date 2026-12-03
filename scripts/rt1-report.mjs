@@ -15,7 +15,7 @@ let start;
 do {
   const out = JSON.parse(execFileSync("aws", [
     "dynamodb", "scan", "--region", "ap-south-1", "--table-name", "agent_decisions",
-    "--filter-expression", "agent = :a", "--expression-attribute-values", JSON.stringify({ ":a": { S: "PilotParticipant" } }),
+    "--filter-expression", "#ag = :a", "--expression-attribute-names", JSON.stringify({ "#ag": "agent" }), "--expression-attribute-values", JSON.stringify({ ":a": { S: "PilotParticipant" } }),
     "--output", "json", ...(start ? ["--starting-token", start] : []),
   ], { encoding: "utf8", maxBuffer: 1 << 28 }));
   items = items.concat(out.Items ?? []);
