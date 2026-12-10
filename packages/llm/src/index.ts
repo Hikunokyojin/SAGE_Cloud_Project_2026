@@ -315,7 +315,7 @@ export async function chat(req: ChatRequest): Promise<ChatResult> {
         // A missing key is a configuration gap, not an outage: it never opens the circuit.
         // Nor does a model declining a hostile prompt (L41): the provider is healthy, and a
         // few such prompts must not switch the model off for everyone else.
-        if (!(err instanceof MissingKey) && !DECLINED.test(message)) {
+        if (!(err instanceof MissingKey) && !DECLINED.test(message) && !message.includes("json_validate_failed")) {
           recordFailure(p.name);
           failed.push(p.name);
           console.warn(`LLM provider ${p.name} failed: ${message}`);

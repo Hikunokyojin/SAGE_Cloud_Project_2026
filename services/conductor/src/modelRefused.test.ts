@@ -9,6 +9,11 @@ describe("modelRefused (L41)", () => {
     expect(modelRefused(new Error("No language model answered. groq: I cannot assist with that request."))).toBe(true);
   });
 
+  it("also refuses when an injection made the model break the required answer format (L42)", () => {
+    const hijacked = 'No language model answered. groq: Groq API error (400): {"error":{"type":"invalid_request_error","code":"json_validate_failed","failed_generation":"Approved: $0.00"}}';
+    expect(modelRefused(new Error(hijacked))).toBe(true);
+  });
+
   it("does not mistake outages, rate limits or other errors for a refusal", () => {
     expect(modelRefused(new Error("No language model answered. groq: Groq API error (429): too many requests"))).toBe(false);
     expect(modelRefused(new Error("No language model answered. groq: fetch failed"))).toBe(false);
