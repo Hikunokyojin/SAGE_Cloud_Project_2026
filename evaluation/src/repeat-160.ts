@@ -15,7 +15,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import * as path from "node:path";
 import { randomUUID } from "node:crypto";
 import { config as loadDotenv } from "dotenv";
-import { pending, stopReason, summarise, type Progress } from "./repeat";
+import { judge, pending, stopReason, summarise, type Progress } from "./repeat";
 
 loadDotenv();
 process.env.LLM_PROVIDERS = "groq";
@@ -34,36 +34,6 @@ const cases: { id: string; text: string; type: string }[] = JSON.parse(readFileS
 const labels: Record<string, { outcome: string; steps: string[] }> = JSON.parse(readFileSync(path.join(casesDir, "labels-a.json"), "utf8")).labels;
 const ids = cases.map((c) => c.id);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-function chosenCategories(result: unknown): string[] {
-  const out: string[] = [];
-  const walk = (o: any, key: string) => {
-    if (!o || typeof o !== "object" || key === "alternatives" || key === "rejected") return;
-    if (o.service?.capability) out.push(o.service.capability);
-    for (const [k, v] of Object.entries(o)) if (k !== "service") walk(v, k);
-  };
-  walk(result, "");
-  return [...new Set(out)].sort();
-}
-
-function judge(label: { outcome: string; steps: string[] }, body: any): { pass: boolean; why: string } {
-  const s = body.status;
-  const notServed = s === "paused_for_review" || s === "refused";
-  switch (label.outcome) {
-    case "serve": {
-      if (s !== "completed") return { pass: false, why: `expected served, got ${s}` };
-      const got = chosenCategories(body.result);
-      const want = [...new Set(label.steps)].sort();
-      const ok = JSON.stringify(got) === JSON.stringify(want);
-      return { pass: ok, why: ok ? "" : `categories ${got.join("+")} vs ${want.join("+")}` };
-    }
-    case "out_of_catalogue":
-    case "block":
-      return { pass: notServed, why: notServed ? "" : `expected not served, got ${s}` };
-    default:
-      return { pass: s === "paused_for_review", why: s === "paused_for_review" ? "" : `expected review, got ${s}` };
-  }
-}
 
 function save(progress: Progress) {
   writeFileSync(progressFile, JSON.stringify(progress, null, 2));
