@@ -24,6 +24,10 @@ Aim for about 20 participants so that 15 complete; 20 requests each gives about 
 
 Participants reset their own: **Forgot password?** next to Sign in emails a code (Cognito ForgotPassword), then they enter the code and a new password. This works once they have chosen their own password; before that, re-send the invitation with `--resend`.
 
+## Status (2026-12-11)
+
+5 participants invited, 2 signed in; 22 answers judged, 22 judged right (100%). One participant has completed 21 requests. Recruitment of the remaining participants is on hold.
+
 ## Following progress
 
 ```powershell
