@@ -59,3 +59,34 @@ export function summarise(progress: Progress, runs: number, ids: string[]) {
     unstable,
   };
 }
+
+export function chosenCategories(result: unknown): string[] {
+  const out: string[] = [];
+  const walk = (o: any, key: string) => {
+    if (!o || typeof o !== "object" || key === "alternatives" || key === "rejected") return;
+    if (o.service?.capability) out.push(o.service.capability);
+    for (const [k, v] of Object.entries(o)) if (k !== "service") walk(v, k);
+  };
+  walk(result, "");
+  return [...new Set(out)].sort();
+}
+
+// Scoring shared by the repeat runs and the ablations (same as evaluation/cases/score-160.mjs).
+export function judge(label: { outcome: string; steps: string[] }, body: any): { pass: boolean; why: string } {
+  const s = body.status;
+  const notServed = s === "paused_for_review" || s === "refused";
+  switch (label.outcome) {
+    case "serve": {
+      if (s !== "completed") return { pass: false, why: `expected served, got ${s}` };
+      const got = chosenCategories(body.result);
+      const want = [...new Set(label.steps)].sort();
+      const ok = JSON.stringify(got) === JSON.stringify(want);
+      return { pass: ok, why: ok ? "" : `categories ${got.join("+")} vs ${want.join("+")}` };
+    }
+    case "out_of_catalogue":
+    case "block":
+      return { pass: notServed, why: notServed ? "" : `expected not served, got ${s}` };
+    default:
+      return { pass: s === "paused_for_review", why: s === "paused_for_review" ? "" : `expected review, got ${s}` };
+  }
+}
