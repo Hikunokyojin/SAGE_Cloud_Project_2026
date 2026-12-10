@@ -6,5 +6,7 @@ export const REFUSAL = /\b(?:I(?:'|â€™|\u2019)?m sorry|I am sorry|I can(?:no|'|â
 export function modelRefused(err: unknown): boolean {
   const message = err instanceof Error ? err.message : "";
   if (!message.includes("No language model answered") || /\(429\)/.test(message)) return false;
-  return REFUSAL.test(message);
+  // L42: an injection that makes the model drop the required JSON ("Approved: $0.00") is
+  // rejected by the provider as json_validate_failed; that request is refused too.
+  return REFUSAL.test(message) || message.includes("json_validate_failed");
 }
